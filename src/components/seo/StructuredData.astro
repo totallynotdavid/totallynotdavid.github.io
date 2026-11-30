@@ -2,6 +2,7 @@
 import type { ImageMetadata } from 'astro';
 import { createImageObject } from '@/components/seo/utils';
 import { DEFAULT_LANGUAGE, SITE_CONFIG } from '@/config/site';
+import { useTranslations } from '@/i18n/utils';
 
 interface Props {
   type: 'BlogPosting' | 'WebPage';
@@ -39,10 +40,7 @@ const websiteSchema = {
   '@type': 'WebSite',
   '@id': websiteId,
   name: SITE_CONFIG.title,
-  description:
-    SITE_CONFIG.description[
-      currentLang as keyof typeof SITE_CONFIG.description
-    ],
+  description: useTranslations(currentLang)('site.description'),
   url: siteUrl,
   inLanguage: currentLang,
   publisher: { '@id': personId },

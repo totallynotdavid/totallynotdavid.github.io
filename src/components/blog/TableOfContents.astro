@@ -10,9 +10,7 @@ interface Props {
 }
 
 const { headings } = Astro.props;
-const tocHeadings = headings.filter(
-  (h) => h.depth <= 2 && h.slug !== 'footnote-label',
-);
+const tocHeadings = headings.filter((h) => h.depth <= 2);
 
 const lang = Astro.currentLocale || DEFAULT_LANGUAGE;
 const t = useTranslations(lang);
