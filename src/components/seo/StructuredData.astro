@@ -23,7 +23,6 @@ const siteUrl = new URL('/', Astro.site).toString();
 
 const personId = `${siteUrl}#person`;
 const websiteId = `${siteUrl}#website`;
-const organizationId = `${siteUrl}#organization`;
 
 const personSchema = {
   '@type': 'Person',
@@ -36,15 +35,6 @@ const personSchema = {
   sameAs: Object.values(SITE_CONFIG.author.social),
 };
 
-const organizationSchema = {
-  '@type': 'Organization',
-  '@id': organizationId,
-  name: SITE_CONFIG.title,
-  url: siteUrl,
-  founder: { '@id': personId },
-  logo: createImageObject(SITE_CONFIG.author.avatar, siteUrl),
-};
-
 const websiteSchema = {
   '@type': 'WebSite',
   '@id': websiteId,
@@ -55,7 +45,7 @@ const websiteSchema = {
     ],
   url: siteUrl,
   inLanguage: currentLang,
-  publisher: { '@id': organizationId },
+  publisher: { '@id': personId },
 };
 
 const contentSchema =
@@ -71,7 +61,7 @@ const contentSchema =
           '@id': canonicalUrl,
         },
         author: { '@id': personId },
-        publisher: { '@id': organizationId },
+        publisher: { '@id': personId },
         ...(ogImage && {
           image: createImageObject(
             { path: ogImage.src, width: ogImage.width, height: ogImage.height },
@@ -89,12 +79,7 @@ const contentSchema =
 
 const structuredData = {
   '@context': 'https://schema.org',
-  '@graph': [
-    websiteSchema,
-    organizationSchema,
-    personSchema,
-    contentSchema,
-  ].filter(Boolean),
+  '@graph': [websiteSchema, personSchema, contentSchema].filter(Boolean),
 };
 ---
 

@@ -3,6 +3,7 @@ import '@/styles/footnotes.css';
 import type { ImageMetadata, MarkdownHeading } from 'astro';
 import PostHeader from '@/components/blog/PostHeader.astro';
 import TableOfContents from '@/components/blog/TableOfContents.astro';
+import { DEFAULT_LANGUAGE } from '@/config/site';
 import Layout from '@/layouts/Layout.astro';
 
 interface Props {
@@ -43,9 +44,9 @@ const {
     </aside>
 
     <main class='flex w-full justify-center px-6 pt-12 pb-10 md:pt-20'>
-      <div class='w-full max-w-520'>
+      <div class='w-full max-w-column'>
         <article class='prose-a:styled-link prose dark:prose-invert max-w-none'>
-          <PostHeader title={title} pubDate={pubDate} />
+          <PostHeader title={title} lang={Astro.currentLocale ?? DEFAULT_LANGUAGE} pubDate={pubDate} />
           <slot />
         </article>
       </div>

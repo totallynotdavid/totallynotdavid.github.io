@@ -4,15 +4,11 @@ import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/caveat/400.css';
-import { ClientRouter } from 'astro:transitions';
-import interLatin400 from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import type { ImageMetadata } from 'astro';
-import Analytics from '@/components/Analytics.astro';
-import HreflangLinks from '@/components/seo/HreflangLinks.astro';
-import StructuredData from '@/components/seo/StructuredData.astro';
+import BaseHead from '@/components/seo/BaseHead.astro';
 import LanguagePicker from '@/components/ui/LanguagePicker.astro';
-import { DEFAULT_LANGUAGE, SITE_CONFIG } from '@/config/site';
-import { getOgLocale, useTranslations } from '@/i18n/utils';
+import { DEFAULT_LANGUAGE } from '@/config/site';
+import { useTranslations } from '@/i18n/utils';
 
 interface Props {
   title?: string;
@@ -24,94 +20,21 @@ interface Props {
   keywords?: string[];
 }
 
-const lang = Astro.currentLocale || DEFAULT_LANGUAGE;
+const lang = Astro.currentLocale ?? DEFAULT_LANGUAGE;
 const t = useTranslations(lang);
-const ogLocale = getOgLocale(lang);
 
 const {
   title = t('site.title'),
   description = t('site.description'),
-  ogImage,
   type = 'WebPage',
-  pubDate,
-  updatedDate,
-  keywords,
+  ...seo
 } = Astro.props;
-
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const ogImageURL = ogImage && new URL(ogImage.src, Astro.site);
 ---
 
 <!doctype html>
 <html lang={lang}>
   <head>
-    <meta charset='UTF-8' />
-    <meta
-      name='viewport'
-      content='width=device-width, initial-scale=1, viewport-fit=cover'
-    />
-    <meta name='color-scheme' content='light dark' />
-    <style>
-      html {
-        background-color: hsl(60, 20%, 99%);
-      }
-      @media (prefers-color-scheme: dark) {
-        html {
-          background-color: hsl(0, 0%, 4%);
-        }
-      }
-    </style>
-    <link rel='icon' type='image/png' sizes='139x139' href='/icon.png' />
-
-    <link
-      rel='preload'
-      href={interLatin400}
-      as='font'
-      type='font/woff2'
-      crossorigin='anonymous'
-    />
-
-    <title>{title}</title>
-    <meta name='description' content={description} />
-    <link rel='canonical' href={canonicalURL} />
-
-    <meta property='og:title' content={title} />
-    <meta property='og:description' content={description} />
-    <meta property='og:url' content={canonicalURL} />
-    {ogImage && (
-      <>
-        <meta property='og:image' content={ogImageURL} />
-        <meta property='og:image:width' content={String(ogImage.width)} />
-        <meta property='og:image:height' content={String(ogImage.height)} />
-      </>
-    )}
-    <meta property='og:type' content='website' />
-    <meta property='og:locale' content={ogLocale} />
-
-    <meta
-      name='twitter:card'
-      content={ogImage ? 'summary_large_image' : 'summary'}
-    />
-    <meta name='twitter:title' content={title} />
-    <meta name='twitter:description' content={description} />
-    {ogImage && <meta name='twitter:image' content={ogImageURL} />}
-    <meta name='twitter:creator' content={SITE_CONFIG.author.social.twitter} />
-
-    <meta name='robots' content='index, follow' />
-    <meta name='googlebot' content='index, follow' />
-
-    <HreflangLinks />
-    <StructuredData
-      type={type}
-      title={title}
-      description={description}
-      pubDate={pubDate}
-      updatedDate={updatedDate}
-      ogImage={ogImage}
-      keywords={keywords}
-    />
-    {import.meta.env.PROD && <Analytics websiteId={SITE_CONFIG.analytics.umamiWebsiteId} />}
-    <ClientRouter />
+    <BaseHead lang={lang} title={title} description={description} type={type} {...seo} />
   </head>
   <body>
     <div class='fixed top-4 right-4 z-50'>

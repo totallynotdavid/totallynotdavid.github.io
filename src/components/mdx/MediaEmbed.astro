@@ -113,7 +113,7 @@ const pictureProps = {
 <figure class:list={['not-prose py-8', className]} id={mediaId}>
   <div
     class:list={[
-      'media-container relative w-full overflow-hidden bg-gray-50 dark:bg-white/5',
+      'media-container relative w-full overflow-hidden bg-surface',
       rounded && 'rounded-lg',
       aspectRatioClass
     ]}
@@ -133,7 +133,7 @@ const pictureProps = {
       showPlaceholder && (
         <div class='loading-placeholder absolute inset-0 flex flex-col items-center justify-center'>
           <div class='skeleton-loader mb-2' />
-          <div class='text-xs text-gray-400 dark:text-gray-600'>Loading…</div>
+          <div class='text-text-secondary text-xs'>Loading…</div>
         </div>
       )
     }

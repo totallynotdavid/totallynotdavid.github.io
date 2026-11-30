@@ -15,6 +15,7 @@ export const SITE_CONFIG = {
     name: 'David Duran',
     email: 'david@caefisica.com',
     jobTitle: 'Researcher',
+    twitterHandle: 'totallynotdavid',
     avatar: { path: '/icon.png', width: 139, height: 139 },
     social: {
       twitter: 'https://x.com/totallynotdavid',
