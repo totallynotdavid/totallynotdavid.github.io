@@ -6,13 +6,9 @@
     opacity 200ms ease-out;
 }
 
-/* Position the flash highlight against its heading. */
-article h1,
-article h2,
-article h3,
-article h4,
-article h5,
-article h6 {
+/* The script adds .target to a heading it scrolled to. The highlight is a
+   pseudo-element placed against that heading. */
+article .target {
   position: relative;
 }
 
@@ -20,21 +16,12 @@ article .target::after {
   animation: fadeInOut 5s ease both;
   content: "";
   position: absolute;
-  inset: 0.5rem -1rem -0.5rem;
+  inset: -0.5rem -1rem -0.5rem;
   mix-blend-mode: multiply;
   background: #ffa;
   border-radius: 0.5rem;
   pointer-events: none;
   z-index: -1;
-}
-
-article h1.target::after,
-article h2.target::after,
-article h3.target::after,
-article h4.target::after,
-article h5.target::after,
-article h6.target::after {
-  inset: -0.5rem -1rem -0.5rem;
 }
 
 @keyframes fadeInOut {
