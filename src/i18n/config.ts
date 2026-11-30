@@ -17,6 +17,7 @@ export const ui = {
     'toc.nav_label': 'Table of contents',
     'toc.return_home': 'Return to home page',
     'toc.jump_to_section': 'Jump to section:',
+    'toc.navigated_to': 'Navigated to section:',
   },
   es: {
     'site.title': SITE_CONFIG.title,
@@ -27,5 +28,6 @@ export const ui = {
     'toc.nav_label': 'Tabla de contenidos',
     'toc.return_home': 'Volver al inicio',
     'toc.jump_to_section': 'Ir a la sección:',
+    'toc.navigated_to': 'Navegando a la sección:',
   },
 } as const;
