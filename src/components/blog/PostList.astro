@@ -1,47 +1,25 @@
 ---
 import { DEFAULT_LANGUAGE } from '@/config/site';
 import { getLocale, useTranslations } from '@/i18n/utils';
-import { getPosts, type Post } from '@/lib/posts';
+import { getPostsByYear, getPostUrl } from '@/lib/posts';
 
-const lang = Astro.currentLocale || DEFAULT_LANGUAGE;
+const lang = Astro.currentLocale ?? DEFAULT_LANGUAGE;
 const t = useTranslations(lang);
 const locale = getLocale(lang);
 const isProd = import.meta.env.PROD;
 
-const postsByYear: Record<number, Post[]> = {};
-const langPrefix = `${lang}/`;
-
-for (const p of await getPosts()) {
-  if (!p.id.startsWith(langPrefix)) continue;
-
-  const year = p.data.pubDate.getFullYear();
-  if (!postsByYear[year]) postsByYear[year] = [];
-  postsByYear[year].push(p);
-}
-
-const yearEntries = Object.entries(postsByYear)
-  .sort(([a], [b]) => Number(b) - Number(a))
-  .map(([year, posts]) => [
-    year,
-    posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
-  ]) as [string, Post[]][];
-
-function getPostUrl(post: Post): string {
-  return `/${post.id}`;
-}
+const postsByYear = await getPostsByYear(lang);
 ---
 
 <section class='group flex flex-col gap-2 text-sm'>
   {
-    yearEntries.map(([year, posts], index) => (
+    postsByYear.map(({ year, posts }, index) => (
       <>
-        {index > 0 && (
-          <hr class='border-border border-t' />
-        )}
+        {index > 0 && <hr class='border-border border-t' />}
         <div class='flex gap-8'>
           <div class='text-text-secondary w-16 shrink-0 font-medium'>{year}</div>
           <div class='flex flex-1 flex-col gap-2'>
-            {posts.map(post => (
+            {posts.map((post) => (
               <a
                 href={getPostUrl(post)}
                 class='post-item flex items-center justify-between gap-4 transition-colors group-hover:opacity-[0.45] hover:opacity-100! focus:opacity-100! motion-safe:transition-opacity'

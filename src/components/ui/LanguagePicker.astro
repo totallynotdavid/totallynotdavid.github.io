@@ -3,13 +3,16 @@ import { getRelativeLocaleUrl } from 'astro:i18n';
 import { DEFAULT_LANGUAGE } from '@/config/site';
 import { getAlternates } from '@/lib/alternates';
 
-const currentLang = Astro.currentLocale || DEFAULT_LANGUAGE;
+interface Props {
+  slug?: string;
+}
 
-const { path, languages } = await getAlternates(Astro.url.pathname);
+const { slug } = Astro.props;
+const currentLang = Astro.currentLocale ?? DEFAULT_LANGUAGE;
 
-const languageOptions = languages.map((code) => ({
+const languageOptions = (await getAlternates(slug)).map((code) => ({
   code,
-  href: getRelativeLocaleUrl(code, path),
+  href: getRelativeLocaleUrl(code, slug),
   isActive: code === currentLang,
 }));
 ---

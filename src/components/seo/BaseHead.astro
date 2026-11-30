@@ -12,6 +12,7 @@ interface Props {
   lang: string;
   title: string;
   description: string;
+  slug?: string;
   type: 'BlogPosting' | 'WebPage';
   ogImage?: ImageMetadata;
   pubDate?: Date;
@@ -23,6 +24,7 @@ const {
   lang,
   title,
   description,
+  slug,
   type,
   ogImage,
   pubDate,
@@ -72,7 +74,7 @@ const ogImageURL = ogImage && new URL(ogImage.src, Astro.site);
 <meta name='twitter:description' content={description} />
 <meta name='twitter:creator' content={`@${SITE_CONFIG.author.twitterHandle}`} />
 
-<HreflangLinks />
+<HreflangLinks slug={slug} />
 <StructuredData
   type={type}
   title={title}
