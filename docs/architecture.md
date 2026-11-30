@@ -7,9 +7,9 @@ a request for `/<lang>/<slug>` becomes a rendered post.
 
 Astro's file-based router.
 
-- [`src/pages/index.astro`](../src/pages/index.astro) redirects `/` to `/en/`.
-  It sets a `noindex` robots tag and a canonical link, and redirects with a
-  script and, for clients that ignore scripts, a meta refresh.
+- `/` has no page. The `redirects` setting in
+  [`astro.config.ts`](../astro.config.ts) sends it to `/en/`, and Astro writes
+  the redirect page with a meta refresh, a `noindex` tag and a canonical link.
 - [`src/pages/[lang]/index.astro`](../src/pages/%5Blang%5D/index.astro) renders
   the home page for each supported language: the `src/content/home/<lang>.mdx`
   entry of the `home` collection, followed by the post list. The build fails
@@ -19,25 +19,46 @@ Astro's file-based router.
 
 ## `src/layouts`
 
-- [`Layout.astro`](../src/layouts/Layout.astro) is the HTML shell: fonts, meta
-  tags, hreflang links, structured data, analytics and the language picker.
+- [`Layout.astro`](../src/layouts/Layout.astro) is the HTML shell: global
+  styles, the head from `BaseHead`, the language picker and a slot.
 - [`PostLayout.astro`](../src/layouts/PostLayout.astro) wraps `Layout` for post
   pages. It adds the post header, the table of contents and the footnote styles.
+  Both layouts take the post `slug`, so the language picker and the hreflang
+  links know which languages have that post.
 
 ## `src/components`
 
 - [`mdx`](../src/components/mdx) holds the components authors import into post
   MDX: `Annotation`, `Callout`, `Mark` and `MediaEmbed`. See
   [mdx-components.md](mdx-components.md).
-- [`seo`](../src/components/seo) builds the hreflang alternate links and the
-  JSON-LD structured data from [`src/config/site.ts`](../src/config/site.ts).
+- [`seo`](../src/components/seo) owns everything in `<head>`.
+  [`BaseHead.astro`](../src/components/seo/BaseHead.astro) writes the meta, Open
+  Graph and Twitter tags, the font preload, the `ClientRouter`, and includes
+  `HreflangLinks`, `StructuredData` (JSON-LD, built from
+  [`src/config/site.ts`](../src/config/site.ts)) and, in production builds only,
+  `Analytics`.
 - [`blog`](../src/components/blog) renders the post header, the year-grouped
-  post list on the home page, and the table of contents.
+  post list on the home page, and the table of contents. The header shows a date
+  only for a post.
 - [`ui`](../src/components/ui) holds small elements: the language picker, and
   the elements that replace Markdown output through
-  [`mdx.ts`](../src/components/mdx.ts) (`a`, `h1`, `h2`, `hr`).
-- [`Analytics.astro`](../src/components/Analytics.astro) inlines the Umami
-  tracking script. `Layout` includes it in production builds only.
+  [`mdx.ts`](../src/components/mdx.ts) (`a`, `h1`, `hr`).
+- [`Analytics.astro`](../src/components/Analytics.astro) loads the stock Umami
+  script with the website ID from `site.ts`.
+
+## `src/scripts`
+
+Browser behaviour that a component needs. Each module exports a `mount` function
+that binds on `astro:page-load` and tears down on `astro:before-preparation`, so
+it works with the `ClientRouter`. A component imports its module from a
+`<script>` tag, and Astro bundles it once however many instances the page has.
+
+- [`table-of-contents.ts`](../src/scripts/table-of-contents.ts) marks the
+  section in view and flashes a heading the reader jumps to. The announcement
+  text comes from the `data-announcement` attribute of the `<nav>`.
+- [`annotation.ts`](../src/scripts/annotation.ts) draws the bracket beside each
+  `[data-annotation]` element and switches to a layout under the text on narrow
+  screens. Its settings come from `data-*` attributes.
 
 ## `src/i18n`
 
@@ -50,15 +71,20 @@ Astro's file-based router.
 ## `src/lib`
 
 - [`posts.ts`](../src/lib/posts.ts) loads the `posts` collection. Production
-  builds leave out posts with `draft: true`.
+  builds leave out posts with `draft: true`. It also splits a post id into
+  language and slug (`parsePostId`), builds a post URL (`getPostUrl`) and groups
+  a language's posts by year (`getPostsByYear`).
 - [`alternates.ts`](../src/lib/alternates.ts) lists the languages a page exists
-  in. The language picker and the hreflang links both use it.
+  in: every language for the home page, and only the languages that have a file
+  for a given slug. The language picker and the hreflang links both use it.
 
 ## `src/config/site.ts`
 
 [`site.ts`](../src/config/site.ts) holds the site-wide constants used by the
 layouts and the SEO components: title, per-language description, site URL,
-supported languages, author details and the analytics website ID.
+supported languages, author details and the analytics website ID. The i18n
+strings read the title and description from it. `astro.config.ts` imports this
+file before the `@/` alias exists, so its imports stay relative or absent.
 
 ## `src/content.config.ts`
 
@@ -66,13 +92,20 @@ supported languages, author details and the analytics website ID.
 a glob loader over `src/content/posts` and the Zod schema that every post's
 frontmatter must satisfy. See [writing-posts.md](writing-posts.md).
 
-## `src/styles` and `tailwind.config.ts`
+## `src/styles`
 
-[`global.css`](../src/styles/global.css) imports Tailwind and loads
-[`tailwind.config.ts`](../tailwind.config.ts).
-[`toc.css`](../src/styles/toc.css) styles the table of contents.
-[`footnotes.css`](../src/styles/footnotes.css) styles the footnotes section and
-is only imported by `PostLayout`.
+There is no Tailwind config file. [`global.css`](../src/styles/global.css)
+imports Tailwind and the typography plugin, and its `@theme` block holds the
+design tokens: colours (with the dark-mode override), fonts, text sizes and the
+column width. Components use the token classes, such as `text-text-secondary`
+and `bg-surface`, never a raw colour.
+
+- [`prose.css`](../src/styles/prose.css) tunes `.prose` for posts. It skips
+  anything inside `.not-prose`, such as `Callout` and `MediaEmbed`.
+- [`toc.css`](../src/styles/toc.css) styles the table of contents and the
+  highlight on a heading the reader jumped to.
+- [`footnotes.css`](../src/styles/footnotes.css) styles the footnotes section
+  and is only imported by `PostLayout`.
 
 ## `public`
 
@@ -90,7 +123,7 @@ footnote backreference links, and turns the `<h2 id="footnote-label">` into an
 [`astro.config.ts`](../astro.config.ts) wires the pieces together: the MDX and
 Tailwind integrations, i18n routing (`en` and `es`, with `en` also prefixed),
 the `satteri` Markdown processor with `footnote-fixes` registered as a hast
-plugin, always-inlined stylesheets, and viewport prefetching.
+plugin, the `/` redirect, always-inlined stylesheets, and viewport prefetching.
 
 ## From `/<lang>/<slug>` to a rendered post
 
@@ -108,9 +141,9 @@ plugin, always-inlined stylesheets, and viewport prefetching.
 4. `PostLayout` renders `PostHeader` and `TableOfContents` from the headings,
    wraps the page in `Layout`, and renders
    `<Content components={mdxComponents} />`. `mdxComponents`
-   ([`mdx.ts`](../src/components/mdx.ts)) maps the `a`, `h1`, `h2` and `hr`
-   Markdown elements to their `ui` components. `Annotation`, `Callout`, `Mark`
-   and `MediaEmbed` appear only where a post imports them.
+   ([`mdx.ts`](../src/components/mdx.ts)) maps the `a`, `h1` and `hr` Markdown
+   elements to their `ui` components. `Annotation`, `Callout`, `Mark` and
+   `MediaEmbed` appear only where a post imports them.
 5. `Layout` reads the language from `Astro.currentLocale`, which Astro derives
    from the `i18n` settings in `astro.config.ts`, and uses it for the translated
    UI strings, the hreflang links and the structured data.
