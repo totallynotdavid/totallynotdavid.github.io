@@ -1,0 +1,88 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import interLatin400 from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
+import type { ImageMetadata } from 'astro';
+import Analytics from '@/components/Analytics.astro';
+import HreflangLinks from '@/components/seo/HreflangLinks.astro';
+import StructuredData from '@/components/seo/StructuredData.astro';
+import { SITE_CONFIG } from '@/config/site';
+import { getOgLocale } from '@/i18n/utils';
+
+interface Props {
+  lang: string;
+  title: string;
+  description: string;
+  slug?: string;
+  type: 'BlogPosting' | 'WebPage';
+  ogImage?: ImageMetadata;
+  pubDate?: Date;
+  updatedDate?: Date;
+  keywords?: string[];
+}
+
+const {
+  lang,
+  title,
+  description,
+  slug,
+  type,
+  ogImage,
+  pubDate,
+  updatedDate,
+  keywords,
+} = Astro.props;
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const ogImageURL = ogImage && new URL(ogImage.src, Astro.site);
+---
+
+<meta charset='UTF-8' />
+<meta
+  name='viewport'
+  content='width=device-width, initial-scale=1, viewport-fit=cover'
+/>
+<meta name='color-scheme' content='light dark' />
+<link rel='icon' type='image/png' sizes='139x139' href='/icon.png' />
+<link
+  rel='preload'
+  href={interLatin400}
+  as='font'
+  type='font/woff2'
+  crossorigin='anonymous'
+/>
+
+<title>{title}</title>
+<meta name='description' content={description} />
+<link rel='canonical' href={canonicalURL} />
+
+<meta property='og:title' content={title} />
+<meta property='og:description' content={description} />
+<meta property='og:url' content={canonicalURL} />
+{ogImage && (
+  <>
+    <meta property='og:image' content={ogImageURL} />
+    <meta property='og:image:width' content={String(ogImage.width)} />
+    <meta property='og:image:height' content={String(ogImage.height)} />
+    <meta name='twitter:image' content={ogImageURL} />
+  </>
+)}
+<meta property='og:type' content={type === 'BlogPosting' ? 'article' : 'website'} />
+<meta property='og:locale' content={getOgLocale(lang)} />
+
+<meta name='twitter:card' content={ogImage ? 'summary_large_image' : 'summary'} />
+<meta name='twitter:title' content={title} />
+<meta name='twitter:description' content={description} />
+<meta name='twitter:creator' content={`@${SITE_CONFIG.author.twitterHandle}`} />
+
+<HreflangLinks slug={slug} />
+<StructuredData
+  type={type}
+  title={title}
+  description={description}
+  pubDate={pubDate}
+  updatedDate={updatedDate}
+  ogImage={ogImage}
+  keywords={keywords}
+/>
+{import.meta.env.PROD && <Analytics websiteId={SITE_CONFIG.analytics.umamiWebsiteId} />}
+<ClientRouter />

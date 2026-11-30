@@ -2,6 +2,7 @@
 import type { ImageMetadata } from 'astro';
 import { createImageObject } from '@/components/seo/utils';
 import { DEFAULT_LANGUAGE, SITE_CONFIG } from '@/config/site';
+import { useTranslations } from '@/i18n/utils';
 
 interface Props {
   type: 'BlogPosting' | 'WebPage';
@@ -23,7 +24,6 @@ const siteUrl = new URL('/', Astro.site).toString();
 
 const personId = `${siteUrl}#person`;
 const websiteId = `${siteUrl}#website`;
-const organizationId = `${siteUrl}#organization`;
 
 const personSchema = {
   '@type': 'Person',
@@ -36,26 +36,14 @@ const personSchema = {
   sameAs: Object.values(SITE_CONFIG.author.social),
 };
 
-const organizationSchema = {
-  '@type': 'Organization',
-  '@id': organizationId,
-  name: SITE_CONFIG.title,
-  url: siteUrl,
-  founder: { '@id': personId },
-  logo: createImageObject(SITE_CONFIG.author.avatar, siteUrl),
-};
-
 const websiteSchema = {
   '@type': 'WebSite',
   '@id': websiteId,
   name: SITE_CONFIG.title,
-  description:
-    SITE_CONFIG.description[
-      currentLang as keyof typeof SITE_CONFIG.description
-    ],
+  description: useTranslations(currentLang)('site.description'),
   url: siteUrl,
   inLanguage: currentLang,
-  publisher: { '@id': organizationId },
+  publisher: { '@id': personId },
 };
 
 const contentSchema =
@@ -71,7 +59,7 @@ const contentSchema =
           '@id': canonicalUrl,
         },
         author: { '@id': personId },
-        publisher: { '@id': organizationId },
+        publisher: { '@id': personId },
         ...(ogImage && {
           image: createImageObject(
             { path: ogImage.src, width: ogImage.width, height: ogImage.height },
@@ -89,12 +77,7 @@ const contentSchema =
 
 const structuredData = {
   '@context': 'https://schema.org',
-  '@graph': [
-    websiteSchema,
-    organizationSchema,
-    personSchema,
-    contentSchema,
-  ].filter(Boolean),
+  '@graph': [websiteSchema, personSchema, contentSchema].filter(Boolean),
 };
 ---
 

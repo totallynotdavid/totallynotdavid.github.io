@@ -18,11 +18,21 @@ const {
   verticalSpacing = 8,
   horizontalSpacing = 10,
 } = Astro.props;
-
-const annotationId = `annotation-${Math.random().toString(36).slice(2, 9)}`;
 ---
 
-<div class='annotation relative inline-block' data-annotation-id={annotationId}>
+<div
+  class='annotation relative inline-block'
+  data-annotation
+  data-comment-max-width={commentMaxWidth}
+  data-mobile-breakpoint={mobileBreakpoint}
+  data-horizontal-spacing={horizontalSpacing}
+  data-disable-animation={disableAnimation}
+  style={{
+    '--commentMaxWidth': `${commentMaxWidth}px`,
+    '--verticalSpacing': `${verticalSpacing}px`,
+    '--horizontalSpacing': `${horizontalSpacing}px`
+  }}
+>
   <span class='annotation-text relative z-10 inline-block'>
     <slot />
   </span>
@@ -48,14 +58,7 @@ const annotationId = `annotation-${Math.random().toString(36).slice(2, 9)}`;
   </div>
 </div>
 
-<style
-  define:vars={{
-    commentMaxWidth: `${commentMaxWidth}px`,
-    verticalSpacing: `${verticalSpacing}px`,
-    horizontalSpacing: `${horizontalSpacing}px`,
-    mobileBreakpoint: `${mobileBreakpoint}px`
-  }}
->
+<style>
   .annotation {
     --bracket-width: 44px;
     --comment-offset: 36px;
@@ -136,204 +139,8 @@ const annotationId = `annotation-${Math.random().toString(36).slice(2, 9)}`;
   }
 </style>
 
-<script
-  define:vars={{
-    annotationId,
-    commentMaxWidth,
-    mobileBreakpoint,
-    disableAnimation,
-    verticalSpacing,
-    horizontalSpacing
-  }}
-  is:inline
->
-  class AnnotationManager {
-    constructor(id, config) {
-      this.id = id;
-      this.config = config;
-      this.element = document.querySelector(`[data-annotation-id="${id}"]`);
-      this.resizeObserver = null;
-      this.animationFrame = null;
-      this.prefersReducedMotion =
-        window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || false;
+<script>
+  import { mountAnnotations } from '@/scripts/annotation';
 
-      if (!this.element) {
-        console.warn(`Annotation element not found: ${id}`);
-        return;
-      }
-
-      this.init();
-    }
-
-    validateDimension(value, min = 8, fallback = 50) {
-      if (typeof value !== 'number' || !isFinite(value) || value <= 0) {
-        return fallback;
-      }
-      return Math.max(value, min);
-    }
-
-    wobble(base, amount = 0.8) {
-      return base + (Math.random() - 0.5) * amount;
-    }
-
-    createVerticalBracket(height) {
-      const safeHeight = this.validateDimension(height, 8, 50);
-      const topY = 4;
-      const bottomY = safeHeight - 4;
-      const x = 26;
-      const hookLength = 18;
-
-      return [
-        `M ${x} ${this.wobble(topY)}`,
-        `C ${this.wobble(x - hookLength * 0.3)} ${this.wobble(topY + 0.3)}, ${this.wobble(x - hookLength * 0.7)} ${this.wobble(topY - 0.2)}, ${this.wobble(x - hookLength)} ${this.wobble(topY + 0.4)}`,
-        `M ${this.wobble(x - 1)} ${this.wobble(topY + 2)}`,
-        `C ${this.wobble(x - 1.8)} ${this.wobble(topY + (bottomY - topY) * 0.2)}, ${this.wobble(x - 0.5)} ${this.wobble(topY + (bottomY - topY) * 0.5)}, ${this.wobble(x - 1)} ${this.wobble(bottomY - 2)}`,
-        `M ${this.wobble(x - hookLength)} ${this.wobble(bottomY - 0.4)}`,
-        `C ${this.wobble(x - hookLength * 0.7)} ${this.wobble(bottomY + 0.2)}, ${this.wobble(x - hookLength * 0.3)} ${this.wobble(bottomY - 0.3)}, ${x} ${this.wobble(bottomY)}`
-      ].join(' ');
-    }
-
-    createHorizontalBracket(width) {
-      const safeWidth = this.validateDimension(width, 8, 100);
-      const leftX = 4;
-      const rightX = safeWidth - 4;
-      const y = 12;
-      const hookLength = 14;
-
-      return [
-        `M ${this.wobble(leftX)} ${this.wobble(y)}`,
-        `C ${this.wobble(leftX - 0.3)} ${this.wobble(y - hookLength * 0.3)}, ${this.wobble(leftX + 0.2)} ${this.wobble(y - hookLength * 0.7)}, ${this.wobble(leftX - 0.4)} ${this.wobble(y - hookLength)}`,
-        `M ${this.wobble(leftX + 2)} ${this.wobble(y - 1)}`,
-        `C ${this.wobble(leftX + (rightX - leftX) * 0.2)} ${this.wobble(y - 1.8)}, ${this.wobble(leftX + (rightX - leftX) * 0.5)} ${this.wobble(y - 0.5)}, ${this.wobble(rightX - 2)} ${this.wobble(y - 1)}`,
-        `M ${this.wobble(rightX + 0.4)} ${this.wobble(y - hookLength)}`,
-        `C ${this.wobble(rightX - 0.2)} ${this.wobble(y - hookLength * 0.7)}, ${this.wobble(rightX + 0.3)} ${this.wobble(y - hookLength * 0.3)}, ${rightX} ${this.wobble(y)}`
-      ].join(' ');
-    }
-
-    shouldUseMobileLayout() {
-      const textEl = this.element.querySelector('.annotation-text');
-      const comment = this.element.querySelector('.annotation-comment');
-
-      if (!textEl) return false;
-
-      const isMobile = window.innerWidth <= this.config.mobileBreakpoint;
-      if (isMobile) return true;
-
-      if (!comment) return false;
-
-      const textRect = textEl.getBoundingClientRect();
-      const bracketWidth = 44;
-      const totalRightSpace =
-        bracketWidth + 14 + this.config.commentMaxWidth;
-      const availableSpace =
-        window.innerWidth - (textRect.right + this.config.horizontalSpacing);
-
-      return availableSpace < totalRightSpace;
-    }
-
-    updateLayout() {
-      const textEl = this.element.querySelector('.annotation-text');
-      const svg = this.element.querySelector('.annotation-bracket');
-      const path = this.element.querySelector('.annotation-path');
-      const comment = this.element.querySelector('.annotation-comment');
-
-      if (!textEl || !svg || !path) return;
-
-      const textRect = textEl.getBoundingClientRect();
-      const useMobileLayout = this.shouldUseMobileLayout();
-
-      this.element.classList.toggle('mobile-layout', useMobileLayout);
-
-      let pathData, viewBox;
-
-      if (useMobileLayout) {
-        const bracketWidth = Math.max(textRect.width + 8, textRect.width * 1.1);
-        pathData = this.createHorizontalBracket(bracketWidth);
-        viewBox = `0 0 ${bracketWidth} 28`;
-      } else {
-        const bracketHeight = textRect.height + 32;
-        pathData = this.createVerticalBracket(bracketHeight);
-        viewBox = `-14 0 58 ${bracketHeight + 4}`;
-
-        if (comment) {
-          const commentRect = comment.getBoundingClientRect();
-          const wouldOverflow = commentRect.right > window.innerWidth - 16;
-          comment.classList.toggle('flip-left', wouldOverflow);
-        }
-      }
-
-      svg.setAttribute('viewBox', viewBox);
-      path.setAttribute('d', pathData);
-
-      this.setupAnimation(path, useMobileLayout);
-    }
-
-    setupAnimation(path, useMobileLayout) {
-      if (this.prefersReducedMotion || this.config.disableAnimation) {
-        return;
-      }
-
-      let pathLength;
-      try {
-        pathLength = path.getTotalLength();
-      } catch (error) {
-        console.warn('Could not calculate path length for animation:', error.message);
-        return;
-      }
-
-      if (pathLength <= 0) {
-        return;
-      }
-
-      path.style.strokeDasharray = `${pathLength}`;
-      path.style.strokeDashoffset = `${pathLength}`;
-      path.style.setProperty('--path-length', `${pathLength}`);
-
-      if (this.animationFrame) {
-        cancelAnimationFrame(this.animationFrame);
-      }
-
-      this.animationFrame = requestAnimationFrame(() => {
-        const duration = Math.max(300, pathLength * (useMobileLayout ? 8 : 12));
-        path.style.animation = `drawBracket ${duration}ms ease-out forwards`;
-        this.animationFrame = null;
-      });
-    }
-
-    init() {
-      this.updateLayout();
-
-      this.resizeObserver = new ResizeObserver(() => {
-        this.updateLayout();
-      });
-      this.resizeObserver.observe(this.element);
-      this.resizeObserver.observe(document.body);
-    }
-
-    destroy() {
-      if (this.resizeObserver) {
-        this.resizeObserver.disconnect();
-        this.resizeObserver = null;
-      }
-
-      if (this.animationFrame) {
-        cancelAnimationFrame(this.animationFrame);
-        this.animationFrame = null;
-      }
-    }
-  }
-
-  const manager = new AnnotationManager(annotationId, {
-    commentMaxWidth,
-    mobileBreakpoint,
-    disableAnimation,
-    verticalSpacing,
-    horizontalSpacing
-  });
-
-  document.addEventListener('astro:before-preparation', () => {
-    if (manager) {
-      manager.destroy();
-    }
-  });
+  mountAnnotations();
 </script>

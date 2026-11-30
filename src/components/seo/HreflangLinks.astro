@@ -3,16 +3,21 @@ import { getAbsoluteLocaleUrl } from 'astro:i18n';
 import { DEFAULT_LANGUAGE } from '@/config/site';
 import { getAlternates } from '@/lib/alternates';
 
-const { path, languages } = await getAlternates(Astro.url.pathname);
+interface Props {
+  slug?: string;
+}
+
+const { slug } = Astro.props;
+const languages = await getAlternates(slug);
 
 const hreflangLinks = languages.map((lang) => ({
   lang,
-  href: getAbsoluteLocaleUrl(lang, path),
+  href: getAbsoluteLocaleUrl(lang, slug),
 }));
 
 const defaultLangHref = getAbsoluteLocaleUrl(
   languages.includes(DEFAULT_LANGUAGE) ? DEFAULT_LANGUAGE : languages[0],
-  path,
+  slug,
 );
 ---
 

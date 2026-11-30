@@ -12,13 +12,13 @@ import {
 export default defineConfig({
   integrations: [mdx()],
   site: SITE_URL,
+  redirects: { '/': `/${DEFAULT_LANGUAGE}/` },
 
   i18n: {
     defaultLocale: DEFAULT_LANGUAGE,
     locales: [...SUPPORTED_LANGUAGES],
     routing: {
       prefixDefaultLocale: true,
-      redirectToDefaultLocale: false,
     },
   },
 

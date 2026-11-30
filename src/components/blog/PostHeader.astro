@@ -1,29 +1,26 @@
 ---
+import { getLocale } from '@/i18n/utils';
+
 interface Props {
   title: string;
+  lang: string;
   pubDate?: Date;
-  showLastModified?: boolean;
 }
 
-const { title, pubDate, showLastModified = false } = Astro.props;
+const { title, lang, pubDate } = Astro.props;
 
-// Without a publication date, "Updated" shows the build date.
-const dateToDisplay = pubDate ?? (showLastModified ? new Date() : undefined);
-
-function formatDate(d: Date): string {
-  const month = d.toLocaleString('en-US', { month: 'long' });
-  return `${d.getDate()} ${month}, ${d.getFullYear()}`;
-}
+const formattedDate = pubDate?.toLocaleDateString(getLocale(lang), {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
 ---
 
-{
-  dateToDisplay && (
-    <header class='mb-1 flex flex-col gap-1'>
-      <h1 class='font-medium'>{title}</h1>
-      <time datetime={dateToDisplay.toISOString()}>
-        {showLastModified ? 'Updated ' : ''}
-        {formatDate(dateToDisplay)}
-      </time>
-    </header>
-  )
-}
+<header class='mb-1 flex flex-col gap-1'>
+  <h1 class='font-medium'>{title}</h1>
+  {
+    pubDate && (
+      <time datetime={pubDate.toISOString()}>{formattedDate}</time>
+    )
+  }
+</header>

@@ -23,6 +23,7 @@ const { Content, headings } = await render(post);
 
 <PostLayout
   title={post.data.title}
+  slug={parsePostId(post.id).slug}
   description={post.data.description}
   headings={headings}
   pubDate={post.data.pubDate}
