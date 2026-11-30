@@ -35,10 +35,10 @@ The default slot holds the annotated text. The `comment` slot holds the note.
 ## MediaEmbed
 
 [`MediaEmbed.astro`](../src/components/mdx/MediaEmbed.astro) renders an image, a
-video or an iframe. It shows a placeholder until the media loads and a retry
-button if loading fails. Media loads when it scrolls near the viewport; with
-`priority` it loads at once. For a local image, import the file and pass it as
-`src`:
+video or an iframe. It needs no script: the browser lazy-loads images and
+iframes, and `priority` loads them at once. Its text comes from the `media.*`
+strings in `src/i18n/config.ts`. For a local image, import the file and pass it
+as `src`:
 
 ```mdx
 import pics from "@/assets/pics.jpeg";
@@ -62,28 +62,27 @@ For a video or a remote file, pass a path under `public/` or a URL:
 string `src`, the component reads the file extension, ignoring any query string.
 It falls back to `'iframe'` when the extension is neither an image nor a video.
 
-| Prop          | Type                                                                                      | Default                                                                           |
-| ------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `src`         | `string \| ImageMetadata`                                                                 | required                                                                          |
-| `type`        | `'video' \| 'image' \| 'iframe'`                                                          | inferred from `src`                                                               |
-| `poster`      | `string`                                                                                  | —                                                                                 |
-| `alt`         | `string`                                                                                  | `''`                                                                              |
-| `caption`     | `string`                                                                                  | —                                                                                 |
-| `aspectRatio` | `'auto' \| 'square' \| '16/9' \| '16/10' \| '4/3' \| '21/9' \| '3/2' \| '1/1' \| 'video'` | `'auto'`                                                                          |
-| `autoplay`    | `boolean`                                                                                 | `false`. A video autoplays only when `muted` is also `true`.                      |
-| `muted`       | `boolean`                                                                                 | `true`                                                                            |
-| `loop`        | `boolean`                                                                                 | `false`                                                                           |
-| `controls`    | `boolean`                                                                                 | `true`                                                                            |
-| `className`   | `string`                                                                                  | `''`                                                                              |
-| `rounded`     | `boolean`                                                                                 | `true`                                                                            |
-| `priority`    | `boolean`                                                                                 | `false`. When `true`, the media loads immediately instead of on scroll into view. |
-| `preload`     | `'none' \| 'metadata' \| 'auto'`                                                          | `'metadata'`                                                                      |
-| `sizes`       | `string`                                                                                  | `'(max-width: 768px) 100vw, 800px'` for imported images                           |
-| `quality`     | `number`                                                                                  | `80`                                                                              |
-| `formats`     | `('webp' \| 'avif' \| 'png' \| 'jpg')[]`                                                  | `['avif', 'webp']`. Used for imported images only.                                |
-| `width`       | `number`                                                                                  | —. A string `src` image defaults to `1200`.                                       |
-| `height`      | `number`                                                                                  | —. A string `src` image defaults to `675`.                                        |
-| `densities`   | `number[]`                                                                                | `[1, 2]`                                                                          |
+| Prop          | Type                                                                                      | Default                                                              |
+| ------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `src`         | `string \| ImageMetadata`                                                                 | required                                                             |
+| `type`        | `'video' \| 'image' \| 'iframe'`                                                          | inferred from `src`                                                  |
+| `poster`      | `string`                                                                                  | —                                                                    |
+| `alt`         | `string`                                                                                  | `''`                                                                 |
+| `caption`     | `string`                                                                                  | —                                                                    |
+| `aspectRatio` | `'auto' \| 'square' \| '16/9' \| '16/10' \| '4/3' \| '21/9' \| '3/2' \| '1/1' \| 'video'` | `'auto'`                                                             |
+| `autoplay`    | `boolean`                                                                                 | `false`. A video autoplays only when `muted` is also `true`.         |
+| `muted`       | `boolean`                                                                                 | `true`                                                               |
+| `loop`        | `boolean`                                                                                 | `false`                                                              |
+| `controls`    | `boolean`                                                                                 | `true`                                                               |
+| `rounded`     | `boolean`                                                                                 | `true`                                                               |
+| `priority`    | `boolean`                                                                                 | `false`. When `true`, the media loads immediately instead of lazily. |
+| `preload`     | `'none' \| 'metadata' \| 'auto'`                                                          | `'metadata'`                                                         |
+| `sizes`       | `string`                                                                                  | `'(max-width: 768px) 100vw, 800px'` for imported images              |
+| `quality`     | `number`                                                                                  | `80`                                                                 |
+| `formats`     | `('webp' \| 'avif' \| 'png' \| 'jpg')[]`                                                  | `['avif', 'webp']`. Used for imported images only.                   |
+| `width`       | `number`                                                                                  | —. A string `src` image defaults to `1200`.                          |
+| `height`      | `number`                                                                                  | —. A string `src` image defaults to `675`.                           |
+| `densities`   | `number[]`                                                                                | `[1, 2]`                                                             |
 
 ## Callout
 

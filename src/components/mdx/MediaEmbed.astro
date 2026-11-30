@@ -1,28 +1,23 @@
 ---
 import { Image, Picture } from 'astro:assets';
+import { DEFAULT_LANGUAGE } from '@/config/site';
+import { useTranslations } from '@/i18n/utils';
+
+type MediaType = 'video' | 'image' | 'iframe';
 
 interface Props {
   src: string | ImageMetadata;
-  type?: 'video' | 'image' | 'iframe';
-  poster?: string;
+  type?: MediaType;
   alt?: string;
   caption?: string;
-  aspectRatio?:
-    | 'auto'
-    | 'square'
-    | '16/9'
-    | '16/10'
-    | '4/3'
-    | '21/9'
-    | '3/2'
-    | '1/1'
-    | 'video';
+  aspectRatio?: keyof typeof aspectRatioClasses;
+  poster?: string;
   autoplay?: boolean;
   muted?: boolean;
   loop?: boolean;
   controls?: boolean;
-  className?: string;
   rounded?: boolean;
+  /** Load now instead of lazily. Use for media above the fold. */
   priority?: boolean;
   preload?: 'none' | 'metadata' | 'auto';
   sizes?: string;
@@ -33,22 +28,33 @@ interface Props {
   densities?: number[];
 }
 
+const aspectRatioClasses = {
+  auto: '',
+  square: 'aspect-square',
+  '1/1': 'aspect-square',
+  video: 'aspect-video',
+  '16/9': 'aspect-video',
+  '16/10': 'aspect-16/10',
+  '4/3': 'aspect-4/3',
+  '21/9': 'aspect-21/9',
+  '3/2': 'aspect-3/2',
+};
+
 const {
   src,
   type,
-  poster,
   alt = '',
   caption,
   aspectRatio = 'auto',
+  poster,
   autoplay = false,
   muted = true,
   loop = false,
   controls = true,
-  className = '',
   rounded = true,
   priority = false,
   preload = 'metadata',
-  sizes,
+  sizes = '(max-width: 768px) 100vw, 800px',
   quality = 80,
   formats = ['avif', 'webp'],
   width,
@@ -56,151 +62,93 @@ const {
   densities = [1, 2],
 } = Astro.props;
 
-const isImportedImage = typeof src === 'object';
-const srcString = isImportedImage ? src.src : src;
+const t = useTranslations(Astro.currentLocale ?? DEFAULT_LANGUAGE);
 
-const getMediaType = (): 'video' | 'image' | 'iframe' => {
-  if (type) return type;
-  if (typeof src === 'object') return 'image';
+const VIDEO_EXTENSIONS = ['mp4', 'webm', 'ogg', 'mov', 'avi', 'm4v'];
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif'];
 
-  const extension = src.split('?')[0].split('.').pop()?.toLowerCase() ?? '';
-
-  const videoExtensions = ['mp4', 'webm', 'ogg', 'mov', 'avi', 'm4v'];
-  const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif'];
-
-  if (videoExtensions.includes(extension)) return 'video';
-  if (imageExtensions.includes(extension)) return 'image';
-
+function detectType(source: string | ImageMetadata): MediaType {
+  if (typeof source === 'object') return 'image';
+  const extension = source.split('?')[0].split('.').pop()?.toLowerCase() ?? '';
+  if (VIDEO_EXTENSIONS.includes(extension)) return 'video';
+  if (IMAGE_EXTENSIONS.includes(extension)) return 'image';
   return 'iframe';
-};
+}
 
-const mediaType = getMediaType();
-const mediaId = `media-${Math.random().toString(36).slice(2, 9)}`;
-
-const aspectRatioClasses: Record<string, string> = {
-  auto: '',
-  square: 'aspect-square',
-  '16/9': 'aspect-video',
-  '16/10': 'aspect-16/10',
-  '4/3': 'aspect-4/3',
-  '21/9': 'aspect-21/9',
-  '3/2': 'aspect-3/2',
-  '1/1': 'aspect-square',
-  video: 'aspect-video',
-};
-
-const aspectRatioClass = aspectRatioClasses[aspectRatio] || '';
-const loadingStrategy = priority ? 'eager' : 'lazy';
-const showPlaceholder = !priority;
-
+const mediaType = type ?? detectType(src);
+const label = alt || caption || '';
+const loading = priority ? 'eager' : 'lazy';
 const imageProps = {
   alt,
-  width: width || (isImportedImage ? undefined : 1200),
-  height: height || (isImportedImage ? undefined : 675),
   quality,
-  loading: loadingStrategy,
-  class: 'h-full w-full object-cover',
-} as const;
-
-const pictureProps = {
-  ...imageProps,
-  formats,
+  loading,
+  sizes,
   densities,
-  sizes: sizes || '(max-width: 768px) 100vw, 800px',
+  class: 'h-full w-full object-cover',
 } as const;
 ---
 
-<figure class:list={['not-prose py-8', className]} id={mediaId}>
+<figure class='not-prose py-8'>
   <div
     class:list={[
       'media-container relative w-full overflow-hidden bg-surface',
       rounded && 'rounded-lg',
-      aspectRatioClass
+      aspectRatioClasses[aspectRatio]
     ]}
-    data-media-container
-    data-media-type={mediaType}
-    data-src={srcString}
-    data-priority={priority}
-    data-poster={poster}
-    data-alt={alt || caption || ''}
-    data-autoplay={autoplay}
-    data-muted={muted}
-    data-loop={loop}
-    data-controls={controls}
-    data-preload={preload}
   >
     {
-      showPlaceholder && (
-        <div class='loading-placeholder absolute inset-0 flex flex-col items-center justify-center'>
-          <div class='skeleton-loader mb-2' />
-          <div class='text-text-secondary text-xs'>Loading…</div>
-        </div>
+      mediaType === 'image' &&
+        (typeof src === 'string' ? (
+          // A remote image has no known size, so default one to reserve the space.
+          <Image
+            src={src}
+            width={width ?? 1200}
+            height={height ?? 675}
+            {...imageProps}
+          />
+        ) : formats.length > 0 ? (
+          <Picture
+            src={src}
+            formats={formats}
+            width={width}
+            height={height}
+            {...imageProps}
+          />
+        ) : (
+          <Image src={src} width={width} height={height} {...imageProps} />
+        ))
+    }
+
+    {
+      mediaType === 'video' && typeof src === 'string' && (
+        <video
+          class='h-full w-full object-cover'
+          poster={poster}
+          autoplay={autoplay && muted}
+          muted={muted}
+          loop={loop}
+          controls={controls}
+          preload={preload}
+          aria-label={label}
+        >
+          <source src={src} />
+          {t('media.video_unsupported')}
+        </video>
       )
     }
 
-    <div
-      class='error-placeholder absolute inset-0 hidden flex-col items-center justify-center'
-    >
-      <div class='mb-2 text-sm text-red-500'>⚠️ Failed to load media</div>
-      <button
-        class='retry-btn touch-target relative text-xs text-blue-500 underline hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-50'
-        aria-label='Retry loading media'
-      >
-        <span class='retry-text'>Retry</span>
-        <span class='retry-spinner hidden'>Loading…</span>
-      </button>
-    </div>
-
-    <div class='media-content h-full w-full' data-media-type={mediaType}>
-      {
-        mediaType === 'image' && (
-          <>
-            {isImportedImage && formats.length > 0 ? (
-              <Picture src={src as ImageMetadata} {...pictureProps} />
-            ) : (
-              <Image
-                src={src as any}
-                {...imageProps}
-                {...(sizes && { sizes })}
-                {...(densities && { densities })}
-              />
-            )}
-          </>
-        )
-      }
-
-      {
-        mediaType === 'video' && (
-          <video
-            class='h-full w-full object-cover'
-            poster={poster}
-            autoplay={autoplay && muted}
-            muted={muted}
-            loop={loop}
-            controls={controls}
-            preload={preload}
-            data-src={srcString}
-            aria-label={alt || caption}
-          >
-            <source src={srcString} />
-            Your browser does not support the video tag.
-          </video>
-        )
-      }
-
-      {
-        mediaType === 'iframe' && (
-          <iframe
-            class='h-full w-full border-0'
-            data-src={srcString}
-            title={alt || caption || 'Embedded content'}
-            loading={loadingStrategy}
-            sandbox='allow-scripts allow-same-origin allow-presentation'
-            referrerpolicy='strict-origin-when-cross-origin'
-          />
-        )
-      }
-    </div>
+    {
+      mediaType === 'iframe' && typeof src === 'string' && (
+        <iframe
+          class='h-full w-full border-0'
+          src={src}
+          title={label || t('media.embedded_content')}
+          loading={loading}
+          sandbox='allow-scripts allow-same-origin allow-presentation'
+          referrerpolicy='strict-origin-when-cross-origin'
+        />
+      )
+    }
   </div>
 
   {
@@ -222,358 +170,4 @@ const pictureProps = {
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
     }
   }
-
-  .skeleton-loader {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.08) 25%,
-      rgba(0, 0, 0, 0.15) 50%,
-      rgba(0, 0, 0, 0.08) 75%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.5s infinite;
-  }
-
-  @keyframes shimmer {
-    0% {
-      background-position: -200% 0;
-    }
-    100% {
-      background-position: 200% 0;
-    }
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .skeleton-loader {
-      background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.05) 25%,
-        rgba(255, 255, 255, 0.15) 50%,
-        rgba(255, 255, 255, 0.05) 75%
-      );
-      background-size: 200% 100%;
-    }
-  }
-
-  .media-content {
-    opacity: 0;
-    transform: scale(1.01);
-    transition:
-      opacity 0.4s ease,
-      transform 0.4s ease;
-  }
-
-  .media-content.loaded {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  [data-priority='true'] .media-content {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  .media-container[data-loading='true'] {
-    cursor: wait;
-  }
-
-  .media-container[data-error='true'] .loading-placeholder {
-    display: none;
-  }
-
-  .media-container[data-error='true'] .error-placeholder {
-    display: flex;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .skeleton-loader {
-      animation: none;
-      opacity: 0.5;
-    }
-    .media-content {
-      transition: none;
-      opacity: 1;
-      transform: none;
-    }
-  }
 </style>
-
-<script>
-  class UnifiedMediaLoader {
-    private observer: IntersectionObserver | null = null;
-    private loadQueue: Set<HTMLElement> = new Set();
-    private maxConcurrentLoads = 3;
-    private currentLoads = 0;
-
-    constructor() {
-      this.init();
-    }
-
-    init() {
-      this.loadPriorityMedia();
-
-      this.observer = new IntersectionObserver(
-        entries => {
-          entries.forEach(entry => {
-            if (entry.isIntersecting) {
-              this.queueMediaLoad(entry.target as HTMLElement);
-              this.observer?.unobserve(entry.target);
-            }
-          });
-        },
-        {
-          rootMargin: '50px 0px',
-          threshold: 0.1
-        }
-      );
-
-      document
-        .querySelectorAll('[data-media-container]:not([data-priority="true"])')
-        .forEach(container => {
-          this.observer?.observe(container);
-        });
-    }
-
-    loadPriorityMedia() {
-      document
-        .querySelectorAll('[data-media-container][data-priority="true"]')
-        .forEach(container => {
-          this.loadMedia(container as HTMLElement);
-        });
-    }
-
-    queueMediaLoad(container: HTMLElement) {
-      this.loadQueue.add(container);
-      this.processQueue();
-    }
-
-    async processQueue() {
-      if (this.currentLoads >= this.maxConcurrentLoads || this.loadQueue.size === 0) {
-        return;
-      }
-
-      const container = this.loadQueue.values().next().value as HTMLElement;
-      if (!container) return;
-
-      this.loadQueue.delete(container);
-      this.currentLoads++;
-
-      try {
-        await this.loadMedia(container);
-      } finally {
-        this.currentLoads--;
-        this.processQueue();
-      }
-    }
-
-    async loadMedia(container: HTMLElement): Promise<void> {
-      const src = container.dataset.src;
-      const mediaType = container.dataset.mediaType;
-
-      if (!src) return;
-
-      container.setAttribute('data-loading', 'true');
-
-      try {
-        switch (mediaType) {
-          case 'image':
-            await this.handleImageLoad(container);
-            break;
-          case 'video':
-            await this.loadVideo(container, src);
-            break;
-          case 'iframe':
-            await this.loadIframe(container, src);
-            break;
-        }
-
-        this.onMediaLoad(container);
-      } catch (error) {
-        console.error(`Failed to load ${mediaType}:`, error);
-        this.onMediaError(container);
-      } finally {
-        container.removeAttribute('data-loading');
-      }
-    }
-
-    async handleImageLoad(container: HTMLElement): Promise<void> {
-      const img = container.querySelector('img');
-      if (!img) return;
-
-      return new Promise((resolve, reject) => {
-        if (img.complete && img.naturalWidth > 0) {
-          resolve();
-          return;
-        }
-
-        const timeout = setTimeout(() => {
-          reject(new Error('Image load timeout'));
-        }, 10000);
-
-        const onLoad = () => {
-          clearTimeout(timeout);
-          cleanup();
-          resolve();
-        };
-
-        const onError = () => {
-          clearTimeout(timeout);
-          cleanup();
-          reject(new Error('Image load failed'));
-        };
-
-        const cleanup = () => {
-          img.removeEventListener('load', onLoad);
-          img.removeEventListener('error', onError);
-        };
-
-        img.addEventListener('load', onLoad);
-        img.addEventListener('error', onError);
-      });
-    }
-
-    async loadVideo(container: HTMLElement, src: string): Promise<void> {
-      const video = container.querySelector('video');
-      if (!video || video.src) return;
-
-      return new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => {
-          reject(new Error('Video load timeout'));
-        }, 15000);
-
-        const onLoadedData = () => {
-          clearTimeout(timeout);
-          cleanup();
-          resolve();
-        };
-
-        const onError = () => {
-          clearTimeout(timeout);
-          cleanup();
-          reject(new Error('Video load failed'));
-        };
-
-        const cleanup = () => {
-          video.removeEventListener('loadeddata', onLoadedData);
-          video.removeEventListener('error', onError);
-        };
-
-        video.addEventListener('loadeddata', onLoadedData);
-        video.addEventListener('error', onError);
-
-        const source = video.querySelector('source');
-        if (source) {
-          source.src = src;
-        }
-        video.load();
-      });
-    }
-
-    async loadIframe(container: HTMLElement, src: string): Promise<void> {
-      const iframe = container.querySelector('iframe');
-      if (!iframe || iframe.src) return;
-
-      return new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => {
-          reject(new Error('Iframe load timeout'));
-        }, 10000);
-
-        const onLoad = () => {
-          clearTimeout(timeout);
-          cleanup();
-          resolve();
-        };
-
-        const onError = () => {
-          clearTimeout(timeout);
-          cleanup();
-          reject(new Error('Iframe load failed'));
-        };
-
-        const cleanup = () => {
-          iframe.removeEventListener('load', onLoad);
-          iframe.removeEventListener('error', onError);
-        };
-
-        iframe.addEventListener('load', onLoad);
-        iframe.addEventListener('error', onError);
-
-        iframe.src = src;
-      });
-    }
-
-    onMediaLoad(container: HTMLElement) {
-      const placeholder = container.querySelector('.loading-placeholder') as HTMLElement;
-      const mediaElement = container.querySelector('.media-content') as HTMLElement;
-
-      if (placeholder) {
-        placeholder.style.display = 'none';
-      }
-
-      if (mediaElement) {
-        mediaElement.classList.add('loaded');
-      }
-
-      container.removeAttribute('data-error');
-    }
-
-    onMediaError(container: HTMLElement) {
-      container.setAttribute('data-error', 'true');
-
-      const retryBtn = container.querySelector('.retry-btn') as HTMLButtonElement;
-      if (retryBtn && !retryBtn.hasAttribute('data-listener-added')) {
-        retryBtn.setAttribute('data-listener-added', 'true');
-        retryBtn.addEventListener('click', () => {
-          const retryText = retryBtn.querySelector('.retry-text') as HTMLElement;
-          const retrySpinner = retryBtn.querySelector('.retry-spinner') as HTMLElement;
-          
-          if (retryText) retryText.classList.add('hidden');
-          if (retrySpinner) retrySpinner.classList.remove('hidden');
-          retryBtn.disabled = true;
-
-          container.removeAttribute('data-error');
-          this.queueMediaLoad(container);
-
-          setTimeout(() => {
-            if (retryText) retryText.classList.remove('hidden');
-            if (retrySpinner) retrySpinner.classList.add('hidden');
-            retryBtn.disabled = false;
-          }, 1000);
-        });
-      }
-    }
-
-    destroy() {
-      if (this.observer) {
-        this.observer.disconnect();
-      }
-      this.loadQueue.clear();
-    }
-  }
-
-  let mediaLoader: UnifiedMediaLoader | null = null;
-
-  const initUnifiedMedia = () => {
-    if (mediaLoader) {
-      mediaLoader.destroy();
-    }
-    mediaLoader = new UnifiedMediaLoader();
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initUnifiedMedia);
-  } else {
-    initUnifiedMedia();
-  }
-
-  document.addEventListener('astro:page-load', initUnifiedMedia);
-
-  document.addEventListener('astro:before-preparation', () => {
-    if (mediaLoader) {
-      mediaLoader.destroy();
-    }
-  });
-</script>
