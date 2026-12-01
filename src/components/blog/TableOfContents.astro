@@ -17,18 +17,13 @@ const t = useTranslations(lang);
 const homeUrl = getRelativeLocaleUrl(lang, '');
 ---
 
-<nav
-  data-toc
-  data-announcement={t('toc.navigated_to')}
-  aria-label={t('toc.nav_label')}
-  class='text-text-secondary'
->
+<table-of-contents class='block' data-announcement={t('toc.navigated_to')}>
+<nav aria-label={t('toc.nav_label')} class='text-text-secondary'>
   <ul class='space-y-0'>
     <li class='toc-link pb-10'>
       <a
         href={homeUrl}
-        class='text-text-secondary block py-1 font-medium opacity-50 transition-colors duration-200 ease-out hover:opacity-100'
-        style='font-size: 0.75rem; line-height: 1.4;'
+        class='text-text-secondary block py-1 text-[0.8125rem]/[1.4] font-medium opacity-50 hover:opacity-100'
         aria-label={t('toc.return_home')}
       >
         <span class='flex items-center gap-1.5'>
@@ -63,9 +58,8 @@ const homeUrl = getRelativeLocaleUrl(lang, '');
               heading.depth === 1
                 ? 'block py-1 font-medium'
                 : 'block py-0.5 pl-3 font-normal',
-              'text-text-secondary opacity-50 transition-colors duration-200 ease-out hover:opacity-100'
+              'text-text-secondary text-[0.8125rem]/[1.4] opacity-50 hover:opacity-100'
             ]}
-            style='font-size: 0.75rem; line-height: 1.4;'
             aria-label={`${t('toc.jump_to_section')} ${heading.text}`}
           >
             {heading.text}
@@ -75,9 +69,127 @@ const homeUrl = getRelativeLocaleUrl(lang, '');
     }
   </ul>
 </nav>
+</table-of-contents>
 
 <script>
-  import { mountTableOfContents } from '@/scripts/table-of-contents';
+  // A heading is current once its top is within this many px of the viewport top.
+  const TOP_OFFSET = 96;
+  const FLASH_MS = 5100;
 
-  mountTableOfContents();
+  const slugFromHash = (hash: string): string =>
+    decodeURIComponent(hash.replace('#', ''));
+
+  class TableOfContents extends HTMLElement {
+    private abort = new AbortController();
+    private headings: HTMLElement[] = [];
+    private links = new Map<string, HTMLElement>();
+    private ticking = false;
+    private flashed: HTMLElement | null = null;
+    private flashTimeout = 0;
+
+    connectedCallback(): void {
+      this.abort = new AbortController();
+      this.headings = Array.from(
+        document.querySelectorAll<HTMLElement>('article h1[id], article h2[id]'),
+      );
+      this.links = new Map(
+        Array.from(this.querySelectorAll<HTMLElement>('a[href^="#"]')).map(
+          (a) => [slugFromHash(a.getAttribute('href') ?? ''), a],
+        ),
+      );
+      if (this.headings.length === 0) return;
+      this.bindEvents();
+      this.updateActive();
+    }
+
+    disconnectedCallback(): void {
+      this.abort.abort();
+      window.clearTimeout(this.flashTimeout);
+    }
+
+    private bindEvents(): void {
+      const { signal } = this.abort;
+
+      const onScroll = (): void => {
+        if (this.ticking) return;
+        this.ticking = true;
+        requestAnimationFrame(() => {
+          this.updateActive();
+          this.ticking = false;
+        });
+      };
+      window.addEventListener('scroll', onScroll, { passive: true, signal });
+      window.addEventListener('resize', onScroll, { signal });
+
+      for (const link of this.links.values()) {
+        link.addEventListener(
+          'click',
+          () => {
+            const slug = slugFromHash(link.getAttribute('href') ?? '');
+            this.announce(slug);
+            requestAnimationFrame(() => this.flash(slug));
+          },
+          { signal },
+        );
+      }
+
+      window.addEventListener(
+        'hashchange',
+        () => {
+          const slug = slugFromHash(location.hash);
+          this.announce(slug);
+          this.flash(slug);
+        },
+        { signal },
+      );
+    }
+
+    private updateActive(): void {
+      let current = '';
+      for (const heading of this.headings) {
+        if (heading.getBoundingClientRect().top - TOP_OFFSET > 0) break;
+        current = heading.id;
+      }
+
+      for (const [slug, link] of this.links) {
+        const isActive = slug === current;
+        link.classList.toggle('active', isActive);
+        if (isActive) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      }
+    }
+
+    private announce(slug: string): void {
+      const heading = document.getElementById(slug);
+      if (!heading) return;
+
+      const message = document.createElement('div');
+      message.setAttribute('aria-live', 'polite');
+      message.setAttribute('aria-atomic', 'true');
+      message.className = 'sr-only';
+      message.textContent = `${this.dataset.announcement ?? ''} ${heading.textContent}`;
+      document.body.appendChild(message);
+      setTimeout(() => message.remove(), 1000);
+    }
+
+    private flash(slug: string): void {
+      const heading = document.getElementById(slug);
+      if (!heading) return;
+
+      this.flashed?.classList.remove('target');
+      window.clearTimeout(this.flashTimeout);
+
+      // Reading offsetWidth forces a reflow so the animation restarts.
+      void heading.offsetWidth;
+      heading.classList.add('target');
+      this.flashed = heading;
+
+      this.flashTimeout = window.setTimeout(() => {
+        heading.classList.remove('target');
+        this.flashed = null;
+      }, FLASH_MS);
+    }
+  }
+
+  customElements.define('table-of-contents', TableOfContents);
 </script>

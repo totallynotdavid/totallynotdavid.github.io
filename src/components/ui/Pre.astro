@@ -1,0 +1,121 @@
+---
+import { DEFAULT_LANGUAGE } from '@/config/site';
+import { useTranslations } from '@/i18n/utils';
+
+const t = useTranslations(Astro.currentLocale ?? DEFAULT_LANGUAGE);
+---
+
+<code-block class='code-block relative block'>
+  <pre {...Astro.props}><slot /></pre>
+  <button
+    type='button'
+    data-label-copy={t('code.copy')}
+    data-label-copied={t('code.copied')}
+    aria-label={t('code.copy')}
+    class='copy-button absolute top-2 right-2 grid size-7 place-items-center rounded-md'
+  >
+    <svg class='icon-copy' width='14' height='14' viewBox='0 0 16 16' fill='none' aria-hidden='true'>
+      <rect x='5.5' y='5.5' width='8' height='8' rx='1.75' stroke='currentColor' stroke-width='1.25'></rect>
+      <path
+        d='M10.5 3.5V3.25C10.5 2.56 9.94 2 9.25 2H3.75C3.06 2 2.5 2.56 2.5 3.25V8.75C2.5 9.44 3.06 10 3.75 10H4'
+        stroke='currentColor'
+        stroke-width='1.25'
+        stroke-linecap='round'
+      ></path>
+    </svg>
+    <svg class='icon-check' width='14' height='14' viewBox='0 0 16 16' fill='none' aria-hidden='true'>
+      <path
+        d='M3.5 8.5L6.5 11.5L12.5 4.5'
+        stroke='currentColor'
+        stroke-width='1.5'
+        stroke-linecap='round'
+        stroke-linejoin='round'
+      ></path>
+    </svg>
+  </button>
+</code-block>
+
+<style>
+  .copy-button {
+    color: var(--color-text-secondary);
+    opacity: 0.6;
+    transition:
+      opacity 150ms ease-out,
+      background-color 150ms ease-out;
+  }
+
+  .copy-button:hover,
+  .copy-button:focus-visible {
+    opacity: 1;
+    background-color: var(--color-surface);
+  }
+
+  .copy-button svg {
+    grid-area: 1 / 1;
+    transition:
+      opacity 120ms ease-out,
+      transform 200ms var(--ease-smooth);
+  }
+
+  .copy-button .icon-check,
+  .copy-button[data-copied] .icon-copy {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  .copy-button[data-copied] .icon-check {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* With a mouse the button waits for the pointer; touch keeps it visible. */
+  @media (hover: hover) {
+    .copy-button:not(:focus-visible, [data-copied]) {
+      opacity: 0;
+    }
+
+    .code-block:hover .copy-button {
+      opacity: 0.6;
+    }
+
+    .code-block:hover .copy-button:hover {
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  const RESET_MS = 1500;
+
+  class CodeBlock extends HTMLElement {
+    private resetTimeout = 0;
+
+    connectedCallback(): void {
+      this.querySelector('button')?.addEventListener('click', () => {
+        void this.copy();
+      });
+    }
+
+    disconnectedCallback(): void {
+      window.clearTimeout(this.resetTimeout);
+    }
+
+    private async copy(): Promise<void> {
+      const button = this.querySelector('button');
+      if (!button) return;
+      await navigator.clipboard.writeText(
+        this.querySelector('pre')?.textContent ?? '',
+      );
+
+      button.dataset.copied = '';
+      button.ariaLabel = button.dataset.labelCopied ?? '';
+      window.clearTimeout(this.resetTimeout);
+      this.resetTimeout = window.setTimeout(() => {
+        delete button.dataset.copied;
+        button.ariaLabel = button.dataset.labelCopy ?? '';
+      }, RESET_MS);
+    }
+  }
+
+  customElements.define('code-block', CodeBlock);
+</script>

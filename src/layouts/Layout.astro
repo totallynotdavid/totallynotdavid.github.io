@@ -4,6 +4,7 @@ import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/caveat/400.css';
+import '@fontsource/commit-mono/400.css';
 import type { ImageMetadata } from 'astro';
 import BaseHead from '@/components/seo/BaseHead.astro';
 import LanguagePicker from '@/components/ui/LanguagePicker.astro';
@@ -38,7 +39,7 @@ const {
     <BaseHead lang={lang} title={title} description={description} type={type} {...seo} />
   </head>
   <body>
-    <div class='fixed top-4 right-4 z-50'>
+    <div class='absolute top-4 right-4 z-50 lg:fixed'>
       <LanguagePicker slug={seo.slug} />
     </div>
     <slot />

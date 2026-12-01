@@ -20,6 +20,8 @@ export const ui = {
     'toc.navigated_to': 'Navigated to section:',
     'media.video_unsupported': 'Your browser does not support the video tag.',
     'media.embedded_content': 'Embedded content',
+    'code.copy': 'Copy code',
+    'code.copied': 'Copied',
   },
   es: {
     'site.title': SITE_CONFIG.title,
@@ -33,5 +35,7 @@ export const ui = {
     'toc.navigated_to': 'Navegando a la sección:',
     'media.video_unsupported': 'Tu navegador no admite la etiqueta de video.',
     'media.embedded_content': 'Contenido incrustado',
+    'code.copy': 'Copiar código',
+    'code.copied': 'Copiado',
   },
 } as const;
