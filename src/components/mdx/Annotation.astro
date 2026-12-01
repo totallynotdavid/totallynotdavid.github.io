@@ -20,9 +20,8 @@ const {
 } = Astro.props;
 ---
 
-<div
+<annotated-text
   class='annotation relative inline-block'
-  data-annotation
   data-comment-max-width={commentMaxWidth}
   data-mobile-breakpoint={mobileBreakpoint}
   data-horizontal-spacing={horizontalSpacing}
@@ -42,7 +41,7 @@ const {
     aria-hidden='true'
   >
     <path
-      class='annotation-path fill-none stroke-current opacity-80 transition-all duration-300'
+      class='annotation-path fill-none stroke-current opacity-80 transition-[stroke,opacity] duration-300'
       stroke-width={strokeWidth}
       stroke-linecap='round'
       stroke-linejoin='round'
@@ -52,11 +51,11 @@ const {
   </svg>
 
   <div
-    class="annotation-comment pointer-events-none absolute font-['Caveat',cursive] text-xl wrap-break-word whitespace-normal opacity-100 transition-all duration-350 ease-out"
+    class="annotation-comment pointer-events-none absolute font-['Caveat',cursive] text-xl wrap-break-word whitespace-normal opacity-100 transition-colors duration-300 ease-out"
   >
     <slot name='comment' />
   </div>
-</div>
+</annotated-text>
 
 <style>
   .annotation {
@@ -140,7 +139,146 @@ const {
 </style>
 
 <script>
-  import { mountAnnotations } from '@/scripts/annotation';
+  const BRACKET_WIDTH = 44;
+  const COMMENT_GAP = 14;
+  const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
-  mountAnnotations();
+  const wobble = (base: number, amount = 0.8): number =>
+    base + (Math.random() - 0.5) * amount;
+
+  const safeSize = (value: number, fallback: number): number =>
+    Number.isFinite(value) && value > 0 ? Math.max(value, 8) : fallback;
+
+  function verticalBracket(height: number): string {
+    const h = safeSize(height, 50);
+    const top = 4;
+    const bottom = h - 4;
+    const x = 26;
+    const hook = 18;
+    const w = wobble;
+
+    return [
+      `M ${x} ${w(top)}`,
+      `C ${w(x - hook * 0.3)} ${w(top + 0.3)}, ${w(x - hook * 0.7)} ${w(top - 0.2)}, ${w(x - hook)} ${w(top + 0.4)}`,
+      `M ${w(x - 1)} ${w(top + 2)}`,
+      `C ${w(x - 1.8)} ${w(top + (bottom - top) * 0.2)}, ${w(x - 0.5)} ${w(top + (bottom - top) * 0.5)}, ${w(x - 1)} ${w(bottom - 2)}`,
+      `M ${w(x - hook)} ${w(bottom - 0.4)}`,
+      `C ${w(x - hook * 0.7)} ${w(bottom + 0.2)}, ${w(x - hook * 0.3)} ${w(bottom - 0.3)}, ${x} ${w(bottom)}`,
+    ].join(' ');
+  }
+
+  function horizontalBracket(width: number): string {
+    const wd = safeSize(width, 100);
+    const left = 4;
+    const right = wd - 4;
+    const y = 12;
+    const hook = 14;
+    const w = wobble;
+
+    return [
+      `M ${w(left)} ${w(y)}`,
+      `C ${w(left - 0.3)} ${w(y - hook * 0.3)}, ${w(left + 0.2)} ${w(y - hook * 0.7)}, ${w(left - 0.4)} ${w(y - hook)}`,
+      `M ${w(left + 2)} ${w(y - 1)}`,
+      `C ${w(left + (right - left) * 0.2)} ${w(y - 1.8)}, ${w(left + (right - left) * 0.5)} ${w(y - 0.5)}, ${w(right - 2)} ${w(y - 1)}`,
+      `M ${w(right + 0.4)} ${w(y - hook)}`,
+      `C ${w(right - 0.2)} ${w(y - hook * 0.7)}, ${w(right + 0.3)} ${w(y - hook * 0.3)}, ${right} ${w(y)}`,
+    ].join(' ');
+  }
+
+  class AnnotatedText extends HTMLElement {
+    private observer: ResizeObserver | null = null;
+    private frame = 0;
+
+    connectedCallback(): void {
+      this.layout();
+      this.observer = new ResizeObserver(() => this.layout());
+      this.observer.observe(this);
+      this.observer.observe(document.body);
+    }
+
+    disconnectedCallback(): void {
+      this.observer?.disconnect();
+      cancelAnimationFrame(this.frame);
+    }
+
+    private get text(): HTMLElement {
+      return this.querySelector('.annotation-text') as HTMLElement;
+    }
+
+    private get svg(): SVGElement {
+      return this.querySelector('.annotation-bracket') as SVGElement;
+    }
+
+    private get path(): SVGPathElement {
+      return this.querySelector('.annotation-path') as SVGPathElement;
+    }
+
+    private get comment(): HTMLElement | null {
+      return this.querySelector('.annotation-comment');
+    }
+
+    private useMobileLayout(textRight: number): boolean {
+      const { commentMaxWidth, mobileBreakpoint, horizontalSpacing } =
+        this.dataset;
+      if (window.innerWidth <= Number(mobileBreakpoint)) return true;
+      if (!this.comment) return false;
+
+      const needed = BRACKET_WIDTH + COMMENT_GAP + Number(commentMaxWidth);
+      const available =
+        window.innerWidth - (textRight + Number(horizontalSpacing));
+      return available < needed;
+    }
+
+    private layout(): void {
+      const rect = this.text.getBoundingClientRect();
+      const mobile = this.useMobileLayout(rect.right);
+      this.classList.toggle('mobile-layout', mobile);
+
+      if (mobile) {
+        const width = Math.max(rect.width + 8, rect.width * 1.1);
+        this.svg.setAttribute('viewBox', `0 0 ${width} 28`);
+        this.path.setAttribute('d', horizontalBracket(width));
+      } else {
+        const height = rect.height + 32;
+        this.svg.setAttribute('viewBox', `-14 0 58 ${height + 4}`);
+        this.path.setAttribute('d', verticalBracket(height));
+        this.flipComment();
+      }
+
+      this.draw(mobile);
+    }
+
+    private flipComment(): void {
+      if (!this.comment) return;
+      const overflows =
+        this.comment.getBoundingClientRect().right > window.innerWidth - 16;
+      this.comment.classList.toggle('flip-left', overflows);
+    }
+
+    private draw(mobile: boolean): void {
+      if (
+        this.dataset.disableAnimation === 'true' ||
+        window.matchMedia(REDUCED_MOTION).matches
+      ) {
+        return;
+      }
+
+      const length = this.path.getTotalLength();
+      if (length <= 0) return;
+
+      const style = this.path.style;
+      style.animation = '';
+      style.strokeDasharray = `${length}`;
+      style.strokeDashoffset = `${length}`;
+      style.setProperty('--path-length', `${length}`);
+
+      cancelAnimationFrame(this.frame);
+      this.frame = requestAnimationFrame(() => {
+        const duration = Math.max(300, length * (mobile ? 8 : 12));
+        style.animation = `drawBracket ${duration}ms ease-out forwards`;
+      });
+    }
+  }
+
+  customElements.define('annotated-text', AnnotatedText);
 </script>

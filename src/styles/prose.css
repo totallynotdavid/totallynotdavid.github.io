@@ -17,9 +17,9 @@
   --tw-prose-invert-links: var(--color-link);
   --tw-prose-invert-bold: var(--color-text-primary);
 
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  letter-spacing: var(--text-sm--letter-spacing);
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  letter-spacing: var(--text-base--letter-spacing);
   max-width: none;
   font-weight: 460;
 
@@ -30,14 +30,14 @@
   & p:not(:where(.not-prose, .not-prose *)) {
     margin-block: 0;
     padding-top: 1rem;
-    font-weight: 480;
+    font-weight: 460;
   }
 
   & :is(h1, h2, h3, h4, h5, h6):not(:where(.not-prose, .not-prose *)) {
     text-wrap: balance;
-    font-size: var(--text-sm);
-    line-height: var(--text-sm--line-height);
-    letter-spacing: var(--text-sm--letter-spacing);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    letter-spacing: var(--text-base--letter-spacing);
     margin: 0;
   }
 
@@ -50,21 +50,34 @@
   }
 
   & > p + h2 {
-    padding-top: 2.25rem;
+    padding-top: 2rem;
   }
 
-  & code:not(:where(.not-prose, .not-prose *)) {
-    font-size: var(--text-sm);
-    font-weight: 500;
+  & :not(pre) > code:not(:where(.not-prose, .not-prose *)) {
+    font-size: 0.875em;
+    font-weight: 400;
     background-color: var(--color-surface);
-    padding: 0.25rem 0.375rem;
+    padding: 0.125rem 0.3125rem;
     border-radius: 0.25rem;
-    border: 1px solid var(--color-border);
+    box-decoration-break: clone;
 
     &::before,
     &::after {
       content: "";
     }
+  }
+
+  & pre:not(:where(.not-prose, .not-prose *)) {
+    margin: 1.25rem 0 0;
+    padding: 0.875rem 1rem;
+    border-radius: 0.5rem;
+    background-color: var(--color-surface);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    letter-spacing: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 2;
   }
 
   & time:not(:where(.not-prose, .not-prose *)) {
@@ -77,5 +90,19 @@
 
   & > figure + p {
     padding-top: 0;
+  }
+}
+
+/* Shiki writes both themes as variables (`defaultColor: false` in
+   astro.config.ts). The block background stays the site's surface colour. */
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  .astro-code,
+  .astro-code span {
+    color: var(--shiki-dark);
   }
 }

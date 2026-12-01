@@ -20,7 +20,7 @@ const languageOptions = (await getAlternates(slug)).map((code) => ({
 {languageOptions.length > 1 && (
 <nav aria-label='Language switcher'>
   <ul
-    class='m-0 flex list-none items-center gap-2 rounded-md bg-background/90 p-0 px-1 py-1 text-xs font-medium shadow-sm backdrop-blur-sm sm:bg-transparent sm:px-0 sm:py-0 sm:shadow-none'
+    class='m-0 flex list-none items-center gap-2 p-0 text-xs font-medium'
   >
     {
       languageOptions.map(({ code, href, isActive }) => (
