@@ -13,8 +13,8 @@ export const SITE_CONFIG = {
 
   author: {
     name: 'David Duran',
-    email: 'david@caefisica.com',
-    jobTitle: 'Researcher',
+    email: 'david@rising.sh',
+    jobTitle: 'Software Developer',
     twitterHandle: 'totallynotdavid',
     avatar: { path: '/icon.png', width: 139, height: 139 },
     social: {
