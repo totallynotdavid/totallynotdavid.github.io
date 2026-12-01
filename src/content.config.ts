@@ -16,7 +16,6 @@ const postsCollection = defineCollection({
     }),
 });
 
-// Home entries use the language code as the filename.
 const homeCollection = defineCollection({
   loader: glob({ pattern: '*.mdx', base: './src/content/home' }),
 });

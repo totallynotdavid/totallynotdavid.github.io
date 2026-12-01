@@ -5,10 +5,6 @@ const FLASH_MS = 5100;
 const slugFromHash = (hash: string): string =>
   decodeURIComponent(hash.replace('#', ''));
 
-/**
- * Highlights the link of the section in view, and flashes a heading when the
- * reader jumps to it. Call `destroy` before the page is swapped out.
- */
 export class TableOfContents {
   private readonly abort = new AbortController();
   private readonly headings: HTMLElement[];
@@ -127,7 +123,6 @@ export class TableOfContents {
 
 let current: TableOfContents | null = null;
 
-/** Binds the table of contents on every page load of the ClientRouter. */
 export function mountTableOfContents(): void {
   document.addEventListener('astro:page-load', () => {
     current?.destroy();

@@ -2,7 +2,7 @@
 @import "./prose.css";
 @plugin "@tailwindcss/typography";
 
-/* Dark values override these on :root; `static` keeps them emitted unused. */
+/* Dark values override these on :root. `static` emits them even when unused. */
 @theme static {
   --color-background: hsl(60, 20%, 99%);
   --color-text-primary: hsl(0, 0%, 7%);

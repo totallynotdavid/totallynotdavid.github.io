@@ -9,7 +9,6 @@ interface AnnotationConfig {
   disableAnimation: boolean;
 }
 
-/** A hand-drawn look: every point moves a little on each draw. */
 const wobble = (base: number, amount = 0.8): number =>
   base + (Math.random() - 0.5) * amount;
 
@@ -62,7 +61,6 @@ function readConfig(element: HTMLElement): AnnotationConfig {
   };
 }
 
-/** Draws a bracket beside (or, on narrow screens, under) a piece of text. */
 class Annotation {
   private readonly config: AnnotationConfig;
   private readonly text: HTMLElement;
@@ -159,7 +157,6 @@ class Annotation {
 
 let annotations: Annotation[] = [];
 
-/** Binds every annotation on each page load of the ClientRouter. */
 export function mountAnnotations(): void {
   document.addEventListener('astro:page-load', () => {
     for (const a of annotations) a.destroy();
