@@ -21,6 +21,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "7.4.13",
+    "rough-notation": "^0.5.1",
     "satori": "^0.64.2",
     "tailwindcss": "^4.3.5"
   },
