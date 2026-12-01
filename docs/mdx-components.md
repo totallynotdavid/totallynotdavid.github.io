@@ -7,9 +7,10 @@ uses it, with the `@/` alias for `src/`.
 ## Annotation
 
 [`Annotation.astro`](../src/components/mdx/Annotation.astro) puts a side note
-next to the wrapped text, joined to it by a hand-drawn SVG bracket that draws
-itself in. The bracket and note move below the text when the viewport is at most
-`mobileBreakpoint` pixels wide, or when there is no room to their right.
+next to the wrapped text. A [rough-notation](https://roughnotation.com) bracket
+draws itself the first time the text scrolls into view. The bracket and note
+move below the text when the note does not fit to its right. Both take the
+secondary text colour.
 
 ```mdx
 import Annotation from "@/components/mdx/Annotation.astro";
@@ -20,16 +21,8 @@ import Annotation from "@/components/mdx/Annotation.astro";
 </Annotation>
 ```
 
-The default slot holds the annotated text. The `comment` slot holds the note.
-
-| Prop                | Type      | Default          | Notes                          |
-| ------------------- | --------- | ---------------- | ------------------------------ |
-| `strokeWidth`       | `number`  | `2`              |                                |
-| `bracketColor`      | `string`  | `'currentColor'` |                                |
-| `commentMaxWidth`   | `number`  | `256`            |                                |
-| `mobileBreakpoint`  | `number`  | `768`            |                                |
-| `disableAnimation`  | `boolean` | `false`          | Also off under reduced motion. |
-| `horizontalSpacing` | `number`  | `10`             |                                |
+The default slot holds the annotated text. The `comment` slot holds the note. It
+takes no props. Under reduced motion the bracket appears without drawing.
 
 ## MediaEmbed
 
@@ -104,15 +97,17 @@ import Callout from "@/components/mdx/Callout.astro";
 ## Mark
 
 [`Mark.astro`](../src/components/mdx/Mark.astro) highlights the lower half of
-its content, like a highlighter pen. Pass a light `color`: dark mode dims it so
-the white text stays readable.
+its content in pale yellow, like a highlighter pen. With a `color`, it draws a
+translucent marker stroke over the whole word instead. The stroke's angle and
+uneven edges come from the marked text, so a build always draws it the same way.
+Pass a saturated colour: the stroke is mostly transparent.
 
 ```mdx
 import Mark from "@/components/mdx/Mark.astro";
 
-This is regular text with <Mark>highlighted content</Mark>.
+A <Mark>highlight</Mark> and a <Mark color="rgb(255, 0, 170)">marker</Mark>.
 ```
 
-| Prop    | Type     | Default                  |
-| ------- | -------- | ------------------------ |
-| `color` | `string` | `'var(--color-mark-bg)'` |
+| Prop    | Type     | Default |
+| ------- | -------- | ------- |
+| `color` | `string` | none    |

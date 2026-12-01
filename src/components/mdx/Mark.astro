@@ -2,28 +2,66 @@
 interface Props {
   color?: string;
 }
-const { color = 'var(--color-mark-bg)' } = Astro.props;
+
+const { color } = Astro.props;
+
+/* A marker stroke is never quite straight. Its angle and its uneven padding
+   come from a hash of the marked text, so each build draws it the same way. */
+function strokeShape(text: string): string {
+  let hash = 2166136261;
+  for (const char of text)
+    hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  const unit = () => {
+    hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
+    return (hash >>> 0) / 4294967296;
+  };
+  const angle = 80 + unit() * 7;
+  const vertical = 0.04 + unit() * 0.18;
+  const horizontal = 0.06 + unit() * 0.22;
+  const sides = [vertical, 0.5 - horizontal, 0.3 - vertical, horizontal];
+  const pad = sides.map((side) => `${side.toFixed(3)}em`).join(' ');
+  const margin = sides.map((side) => `${(-side).toFixed(3)}em`).join(' ');
+  return `--marker-angle: ${angle.toFixed(1)}deg; --marker-pad: ${pad}; --marker-margin: ${margin}`;
+}
+
+const style = color
+  ? `--marker-color: ${color}; ${strokeShape(await Astro.slots.render('default'))}`
+  : undefined;
 ---
 
-<mark style={`--mark-color: ${color}`} class='mark-highlight'><slot /></mark>
+<mark class={color ? 'marker' : 'highlight'} style={style}><slot /></mark>
 
 <style>
-  /* A highlighter stroke over the lower half of the line. A gradient instead
-     of a pseudo-element, so a mark that wraps keeps the stroke on each line. */
-  .mark-highlight {
-    --mark-tint: var(--mark-color);
+  mark {
     color: inherit;
-    background: linear-gradient(transparent 55%, var(--mark-tint) 55%);
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
-    padding: 0 0.125em;
-    margin: 0 -0.125em;
+    background: transparent;
   }
 
-  /* Over a dark background a light colour drowns the white text, so dim it. */
-  @media (prefers-color-scheme: dark) {
-    .mark-highlight {
-      --mark-tint: color-mix(in srgb, var(--mark-color), transparent 75%);
+  .highlight {
+    background: linear-gradient(transparent 55%, var(--color-mark-bg) 55%);
+    box-decoration-break: clone;
+    padding: 0 0.125em;
+    margin: 0 -0.125em;
+
+    @media (prefers-color-scheme: dark) {
+      background: linear-gradient(
+        transparent 55%,
+        color-mix(in srgb, var(--color-mark-bg), transparent 75%) 55%
+      );
     }
+  }
+
+  .marker {
+    padding: var(--marker-pad);
+    margin: var(--marker-margin);
+    border-radius: 0.5em 0.3em;
+    box-decoration-break: clone;
+    background-image: linear-gradient(
+      var(--marker-angle),
+      color-mix(in srgb, var(--marker-color), transparent 50%),
+      color-mix(in srgb, var(--marker-color), transparent 90%) 4%,
+      color-mix(in srgb, var(--marker-color), transparent 70%) 96%,
+      color-mix(in srgb, var(--marker-color), transparent 30%)
+    );
   }
 </style>
