@@ -3,7 +3,6 @@ import { getRelativeLocaleUrl } from 'astro:i18n';
 import type { MarkdownHeading } from 'astro';
 import { DEFAULT_LANGUAGE } from '@/config/site';
 import { useTranslations } from '@/i18n/utils';
-import '@/styles/toc.css';
 
 interface Props {
   headings: MarkdownHeading[];
@@ -18,12 +17,12 @@ const homeUrl = getRelativeLocaleUrl(lang, '');
 ---
 
 <table-of-contents class='block' data-announcement={t('toc.navigated_to')}>
-<nav aria-label={t('toc.nav_label')} class='text-text-secondary'>
-  <ul class='space-y-0'>
-    <li class='toc-link pb-10'>
+<nav aria-label={t('toc.nav_label')} class='text-text-secondary text-xs'>
+  <ul>
+    <li class='pb-10'>
       <a
         href={homeUrl}
-        class='text-text-secondary block py-1 text-[0.8125rem]/[1.4] font-medium opacity-50 hover:opacity-100'
+        class='block py-1 font-medium opacity-50 hover:opacity-100'
         aria-label={t('toc.return_home')}
       >
         <span class='flex items-center gap-1.5'>
@@ -51,14 +50,12 @@ const homeUrl = getRelativeLocaleUrl(lang, '');
 
     {
       tocHeadings.map(heading => (
-        <li class:list={['toc-link', `depth-${heading.depth}`]}>
+        <li>
           <a
             href={`#${heading.slug}`}
             class:list={[
-              heading.depth === 1
-                ? 'block py-1 font-medium'
-                : 'block py-0.5 pl-3 font-normal',
-              'text-text-secondary text-[0.8125rem]/[1.4] opacity-50 hover:opacity-100'
+              'block opacity-50 hover:opacity-100',
+              heading.depth === 1 ? 'py-1 font-medium' : 'py-0.5 pl-3'
             ]}
             aria-label={`${t('toc.jump_to_section')} ${heading.text}`}
           >
@@ -70,6 +67,46 @@ const homeUrl = getRelativeLocaleUrl(lang, '');
   </ul>
 </nav>
 </table-of-contents>
+
+<style>
+  a {
+    transition:
+      color 200ms var(--ease-smooth),
+      opacity 200ms var(--ease-smooth);
+  }
+
+  a.active {
+    color: var(--color-accent);
+    opacity: 1;
+  }
+
+  /* The element adds .target to the heading it scrolled to. */
+  :global(article .target) {
+    position: relative;
+  }
+
+  :global(article .target)::after {
+    animation: flash 5s ease both;
+    content: "";
+    position: absolute;
+    inset: -0.375rem -0.75rem;
+    background: var(--color-flash);
+    border-radius: 0.5rem;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  @keyframes flash {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    5%,
+    90% {
+      opacity: 0.85;
+    }
+  }
+</style>
 
 <script>
   // A heading is current once its top is within this many px of the viewport top.
