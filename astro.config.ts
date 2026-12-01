@@ -33,6 +33,10 @@ export default defineConfig({
   },
 
   markdown: {
+    shikiConfig: {
+      themes: { light: 'github-light-default', dark: 'github-dark-default' },
+      defaultColor: false,
+    },
     processor: satteri({
       hastPlugins: [footnoteFixes],
     }),

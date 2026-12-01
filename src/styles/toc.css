@@ -1,9 +1,12 @@
+.toc-link a {
+  transition:
+    color 200ms var(--ease-smooth),
+    opacity 200ms var(--ease-smooth);
+}
+
 .toc-link a.active {
   color: var(--color-accent);
   opacity: 1;
-  transition:
-    color 200ms ease-out,
-    opacity 200ms ease-out;
 }
 
 /* The script adds .target to a heading it scrolled to. The highlight is a
@@ -16,9 +19,8 @@ article .target::after {
   animation: fadeInOut 5s ease both;
   content: "";
   position: absolute;
-  inset: -0.5rem -1rem -0.5rem;
-  mix-blend-mode: multiply;
-  background: #ffa;
+  inset: -0.375rem -0.75rem;
+  background: var(--color-flash);
   border-radius: 0.5rem;
   pointer-events: none;
   z-index: -1;

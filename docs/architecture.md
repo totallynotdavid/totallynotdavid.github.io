@@ -21,9 +21,9 @@ becomes `/en/caefisica`. Then it lists what each directory holds.
 4. `PostLayout` renders `PostHeader` and `TableOfContents` from the headings,
    wraps the page in `Layout`, and renders
    `<Content components={mdxComponents} />`. `mdxComponents`
-   ([`mdx.ts`](../src/components/mdx.ts)) maps the `a`, `h1` and `hr` Markdown
-   elements to their `ui` components. `Annotation`, `Callout`, `Mark` and
-   `MediaEmbed` appear only where a post imports them.
+   ([`mdx.ts`](../src/components/mdx.ts)) maps the `a`, `h1`, `hr` and `pre`
+   Markdown elements to their `ui` components. `Annotation`, `Callout`, `Mark`
+   and `MediaEmbed` appear only where a post imports them.
 5. `Layout` reads the language from `Astro.currentLocale`, which Astro derives
    from the `i18n` settings in `astro.config.ts`, and uses it for the translated
    UI strings, the hreflang links and the structured data.
@@ -70,23 +70,27 @@ Astro's file-based router.
   only for a post.
 - [`ui`](../src/components/ui) holds small elements: the language picker, and
   the elements that replace Markdown output through
-  [`mdx.ts`](../src/components/mdx.ts) (`a`, `h1`, `hr`).
+  [`mdx.ts`](../src/components/mdx.ts) (`a`, `h1`, `hr`, `pre`).
 - [`Analytics.astro`](../src/components/Analytics.astro) loads the stock Umami
   script with the website ID from `site.ts`.
 
-## `src/scripts`
+### Browser behaviour
 
-Browser behaviour that a component needs. Each module exports a `mount` function
-that binds on `astro:page-load` and tears down on `astro:before-preparation`, so
-it works with the `ClientRouter`. A component imports its module from a
-`<script>` tag, and Astro bundles it once however many instances the page has.
+A component that needs a script wraps its markup in a custom element and defines
+that element in its own `<script>` tag. The browser runs `connectedCallback`
+when the element enters the page, including after a `ClientRouter` navigation,
+and `disconnectedCallback` when it leaves, so no component listens for router
+events. Astro bundles each script once however many instances a page has.
+Settings travel from props to the script as `data-*` attributes.
 
-- [`table-of-contents.ts`](../src/scripts/table-of-contents.ts) marks the
-  section in view and flashes a heading the reader jumps to. The announcement
-  text comes from the `data-announcement` attribute of the `<nav>`.
-- [`annotation.ts`](../src/scripts/annotation.ts) draws the bracket beside each
-  `[data-annotation]` element and switches to a layout under the text on narrow
-  screens. Its settings come from `data-*` attributes.
+- `<table-of-contents>` in
+  [`TableOfContents.astro`](../src/components/blog/TableOfContents.astro) marks
+  the section in view and flashes a heading the reader jumps to.
+- `<annotated-text>` in
+  [`Annotation.astro`](../src/components/mdx/Annotation.astro) draws the bracket
+  and switches to a layout under the text on narrow screens.
+- `<code-block>` in [`Pre.astro`](../src/components/ui/Pre.astro) copies the
+  code to the clipboard.
 
 ## `src/i18n`
 
