@@ -18,7 +18,7 @@ export const SITE_CONFIG = {
     twitterHandle: 'totallynotdavid',
     avatar: { path: '/icon.png', width: 139, height: 139 },
     social: {
-      twitter: 'https://x.com/totallynotdavid',
+      twitter: 'https://twitter.com/totallynotdavid',
       github: 'https://github.com/totallynotdavid',
       linkedin: 'https://linkedin.com/in/amosduran',
     },
