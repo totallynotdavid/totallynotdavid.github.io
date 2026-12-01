@@ -39,15 +39,17 @@ The home page of each language is a separate file,
 The `posts` collection schema in
 [`src/content.config.ts`](../src/content.config.ts) accepts:
 
-| Field         | Type       | Required | Effect                                                                                                             |
-| ------------- | ---------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
-| `title`       | `string`   | yes      | Page title, post header, list entry, and structured-data headline.                                                 |
-| `pubDate`     | date       | yes      | Shown in the header and the list, which groups by its year. Coerced from a string, e.g. `2023-12-14`.              |
-| `updatedDate` | date       | no       | Structured-data `dateModified` only. Coerced like `pubDate`.                                                       |
-| `description` | `string`   | no       | Meta, Open Graph and Twitter description, and structured data. An omitted description uses the site description.   |
-| `keywords`    | `string[]` | no       | Structured-data keywords. No `keywords` meta tag is written.                                                       |
-| `draft`       | `boolean`  | no       | Defaults to `false`. See below.                                                                                    |
-| `ogImage`     | image path | no       | Social preview image: a path to a file in the repository, relative to the post or with the `@/` alias. No default. |
+| Field         | Type       | Required | Effect                                                                                                                        |
+| ------------- | ---------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | `string`   | yes      | Page title, post header, list entry, social card, and structured-data headline.                                               |
+| `pubDate`     | date       | yes      | Shown in the header, the list (grouped by year) and the social card. Coerced from a string, e.g. `2023-12-14`.                |
+| `updatedDate` | date       | no       | Structured-data `dateModified` only. Coerced like `pubDate`.                                                                  |
+| `description` | `string`   | no       | Meta, Open Graph and Twitter description, social card, and structured data. An omitted description uses the site description. |
+| `keywords`    | `string[]` | no       | Structured-data keywords. No `keywords` meta tag is written.                                                                  |
+| `draft`       | `boolean`  | no       | Defaults to `false`. See below.                                                                                               |
+
+The build draws each post's social card from these fields
+([`og.ts`](../src/lib/og.ts)), so a post sets no image.
 
 `draft: true` leaves the post out of a production build: the page is not written
 and the home page's list omits it. The dev server builds the post and shows it

@@ -41,6 +41,9 @@ Astro's file-based router.
   when a supported language has no home entry.
 - [`src/pages/[lang]/[slug].astro`](../src/pages/%5Blang%5D/%5Bslug%5D.astro)
   renders one page per post that [`getPosts`](../src/lib/posts.ts) returns.
+- [`src/pages/og/[...path].png.ts`](../src/pages/og/%5B...path%5D.png.ts) writes
+  the social card for each page: `/og/<lang>.png` for a home page and
+  `/og/<lang>/<slug>.png` for a post.
 
 ## `src/layouts`
 
@@ -58,10 +61,10 @@ Astro's file-based router.
   [mdx-components.md](mdx-components.md).
 - [`seo`](../src/components/seo) owns everything in `<head>`.
   [`BaseHead.astro`](../src/components/seo/BaseHead.astro) writes the meta, Open
-  Graph and Twitter tags, the font preload, the `ClientRouter`, and includes
-  `HreflangLinks`, `StructuredData` (JSON-LD, built from
-  [`src/config/site.ts`](../src/config/site.ts)) and, in production builds only,
-  `Analytics`.
+  Graph and Twitter tags, which point at the page's generated card, the font
+  preload, the `ClientRouter`, and includes `HreflangLinks`, `StructuredData`
+  (JSON-LD, built from [`src/config/site.ts`](../src/config/site.ts)) and, in
+  production builds only, `Analytics`.
 - [`blog`](../src/components/blog) renders the post header, the year-grouped
   post list on the home page, and the table of contents. The header shows a date
   only for a post.
@@ -102,6 +105,11 @@ it works with the `ClientRouter`. A component imports its module from a
 - [`alternates.ts`](../src/lib/alternates.ts) lists the languages a page exists
   in: every language for the home page, and only the languages that have a file
   for a given slug. The language picker and the hreflang links both use it.
+- [`og.ts`](../src/lib/og.ts) renders a 1200×630 social card: Satori lays out
+  the text in Inter and resvg turns it into a PNG. A post card shows the title,
+  description and date; a home card shows the description and the three latest
+  posts. The card repeats the light theme colours from `global.css`, because
+  Satori reads only inline styles. `ogImagePath` gives the card URL for a page.
 
 ## `src/config/site.ts`
 
@@ -134,7 +142,8 @@ and `bg-surface`, never a raw colour.
 
 ## `public`
 
-Static files served as-is from the site root.
+Static files served as-is from the site root: the icon, and `robots.txt`, which
+points crawlers at the sitemap.
 
 ## `plugins/footnote-fixes.ts`
 
@@ -146,6 +155,7 @@ footnote backreference links, and turns the `<h2 id="footnote-label">` into an
 ## `astro.config.ts`
 
 [`astro.config.ts`](../astro.config.ts) wires the pieces together: the MDX and
-Tailwind integrations, i18n routing (`en` and `es`, with `en` also prefixed),
-the `satteri` Markdown processor with `footnote-fixes` registered as a hast
-plugin, the `/` redirect, always-inlined stylesheets, and viewport prefetching.
+Tailwind integrations, the sitemap (every page except the `/` redirect, with
+hreflang alternates), i18n routing (`en` and `es`, with `en` also prefixed), the
+`satteri` Markdown processor with `footnote-fixes` registered as a hast plugin,
+the `/` redirect, always-inlined stylesheets, and viewport prefetching.
