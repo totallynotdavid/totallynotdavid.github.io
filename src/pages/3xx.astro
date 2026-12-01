@@ -1,0 +1,30 @@
+---
+import type { RedirectPageProps } from 'astro';
+
+type Props = RedirectPageProps;
+
+// Astro also builds this page alone as /3xx.html, with no props.
+const { to, delay = 0 } = Astro.props;
+---
+
+<!doctype html>
+<html>
+  <head>
+    <meta charset='utf-8' />
+    <meta name='robots' content='noindex' />
+    <meta name='color-scheme' content='light dark' />
+    {
+      to && (
+        <>
+          <title>{to}</title>
+          <meta http-equiv='refresh' content={`${delay};url=${to}`} />
+          <link rel='canonical' href={new URL(to, Astro.site)} />
+          <script is:inline define:vars={{ to }}>
+            location.replace(to);
+          </script>
+        </>
+      )
+    }
+  </head>
+  <body></body>
+</html>

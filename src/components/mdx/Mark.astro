@@ -5,33 +5,25 @@ interface Props {
 const { color = 'var(--color-mark-bg)' } = Astro.props;
 ---
 
-<mark style={`--mark-color: ${color}`} class='mark-highlight'>
-  <slot />
-</mark>
+<mark style={`--mark-color: ${color}`} class='mark-highlight'><slot /></mark>
+
 <style>
+  /* A highlighter stroke over the lower half of the line. A gradient instead
+     of a pseudo-element, so a mark that wraps keeps the stroke on each line. */
   .mark-highlight {
-    @apply inline;
-    --mark-fade: 0%;
+    --mark-tint: var(--mark-color);
     color: inherit;
-    margin: -0.107066em -0.437204em -0.192934em -0.0627957em;
-    padding: 0.107066em 0.437204em 0.192934em 0.0627957em;
-    border-radius: 0.5em 0.3em;
+    background: linear-gradient(transparent 55%, var(--mark-tint) 55%);
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
-    background-color: transparent;
-    background-image: linear-gradient(
-      88deg,
-      color-mix(in srgb, var(--mark-color), transparent calc(50% + var(--mark-fade))),
-      color-mix(in srgb, var(--mark-color), transparent calc(90% + var(--mark-fade))) 4%,
-      color-mix(in srgb, var(--mark-color), transparent calc(70% + var(--mark-fade))) 96%,
-      color-mix(in srgb, var(--mark-color), transparent calc(30% + var(--mark-fade)))
-    );
+    padding: 0 0.125em;
+    margin: 0 -0.125em;
   }
 
-  /* Over a dark background the same alpha reads louder, so fade it further. */
+  /* Over a dark background a light colour drowns the white text, so dim it. */
   @media (prefers-color-scheme: dark) {
     .mark-highlight {
-      --mark-fade: 8%;
+      --mark-tint: color-mix(in srgb, var(--mark-color), transparent 75%);
     }
   }
 </style>

@@ -33,8 +33,12 @@ becomes `/en/caefisica`. Then it lists what each directory holds.
 Astro's file-based router.
 
 - `/` has no page. The `redirects` setting in
-  [`astro.config.ts`](../astro.config.ts) sends it to `/en/`, and Astro writes
-  the redirect page with a meta refresh, a `noindex` tag and a canonical link.
+  [`astro.config.ts`](../astro.config.ts) sends it to `/en/`.
+  [`src/pages/3xx.astro`](../src/pages/3xx.astro) renders the redirect page: a
+  meta refresh, a `noindex` tag, a canonical link and an empty body, so no
+  unstyled text shows before the browser leaves. It needs Astro's experimental
+  `redirectPage` flag. Astro also builds it alone as `/3xx.html`, with no
+  target.
 - [`src/pages/[lang]/index.astro`](../src/pages/%5Blang%5D/index.astro) renders
   the home page for each supported language: the `src/content/home/<lang>.mdx`
   entry of the `home` collection, followed by the post list. The build fails
@@ -52,8 +56,10 @@ Astro's file-based router.
   `<main>` column that every page fills. An `aside` slot sits outside it.
 - [`PostLayout.astro`](../src/layouts/PostLayout.astro) wraps `Layout` for post
   pages. It adds the post header and puts the table of contents in the `aside`
-  slot. Both layouts take the post `slug`, so the language picker and the
-  hreflang links know which languages have that post.
+  slot. Below the `lg` breakpoint the table of contents hides, and an Index link
+  above the article leads back to the home page. Both layouts take the post
+  `slug`, so the language picker and the hreflang links know which languages
+  have that post.
 
 ## `src/components`
 
@@ -136,7 +142,7 @@ frontmatter must satisfy. See [writing-posts.md](writing-posts.md).
 There is no Tailwind config file. [`global.css`](../src/styles/global.css)
 imports Tailwind, and its `@theme` block holds the design tokens: colours (with
 the dark-mode override), fonts, text sizes and the column width. Body text is
-`text-sm` (14px on a 20px line, weight 460) and headings are `text-base`.
+`text-sm` (14px on a 20px line, weight 460), and headings share that size.
 Components use the token classes, such as `text-text-secondary` and
 `bg-surface`, never a raw value.
 
@@ -162,7 +168,7 @@ footnote backreference links, and turns the `<h2 id="footnote-label">` into an
 ## `astro.config.ts`
 
 [`astro.config.ts`](../astro.config.ts) wires the pieces together: the MDX and
-Tailwind integrations, the sitemap (every page except the `/` redirect, with
+Tailwind integrations, the sitemap (every page except the redirect pages, with
 hreflang alternates), i18n routing (`en` and `es`, with `en` also prefixed), the
 `satteri` Markdown processor with `footnote-fixes` registered as a hast plugin,
 the `/` redirect, the fonts (variable Inter, Commit Mono and Caveat from

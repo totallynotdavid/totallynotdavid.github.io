@@ -1,6 +1,6 @@
 ---
-import { getRelativeLocaleUrl } from 'astro:i18n';
 import type { MarkdownHeading } from 'astro';
+import IndexLink from '@/components/blog/IndexLink.astro';
 import { DEFAULT_LANGUAGE } from '@/config/site';
 import { useTranslations } from '@/i18n/utils';
 
@@ -13,49 +13,20 @@ const tocHeadings = headings.filter((h) => h.depth <= 2);
 
 const lang = Astro.currentLocale || DEFAULT_LANGUAGE;
 const t = useTranslations(lang);
-const homeUrl = getRelativeLocaleUrl(lang, '');
 ---
 
 <table-of-contents class='block' data-announcement={t('toc.navigated_to')}>
-<nav aria-label={t('toc.nav_label')} class='text-text-secondary text-xs'>
-  <ul>
-    <li class='pb-10'>
-      <a
-        href={homeUrl}
-        class='block py-1 font-medium opacity-50 hover:opacity-100'
-        aria-label={t('toc.return_home')}
-      >
-        <span class='flex items-center gap-1.5'>
-          <svg
-            width='10'
-            height='10'
-            viewBox='0 0 14 14'
-            fill='none'
-            xmlns='http://www.w3.org/2000/svg'
-            aria-hidden='true'
-          >
-            <path
-              d='M5.5 4L1.5 8M1.5 8L5.5 12M1.5 8H10C11.3807 8 12.5 6.88071 12.5 5.5V5.5C12.5 4.11929 11.3807 3 10 3H8.5'
-              stroke='currentColor'
-              stroke-width='1.25'
-              stroke-linecap='round'
-              stroke-linejoin='round'
-            >
-            </path>
-          </svg>
-          {t('toc.index')}
-        </span>
-      </a>
-    </li>
-
+<IndexLink />
+<nav aria-label={t('toc.nav_label')} class='text-text-secondary text-nav max-w-40 pt-7.5'>
+  <ul class='flex flex-col gap-2'>
     {
       tocHeadings.map(heading => (
         <li>
           <a
             href={`#${heading.slug}`}
             class:list={[
-              'block opacity-50 hover:opacity-100',
-              heading.depth === 1 ? 'py-1 font-medium' : 'py-0.5 pl-3'
+              'block opacity-60 hover:opacity-100',
+              heading.depth === 2 && 'pl-3'
             ]}
             aria-label={`${t('toc.jump_to_section')} ${heading.text}`}
           >

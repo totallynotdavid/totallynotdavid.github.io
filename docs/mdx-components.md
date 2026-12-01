@@ -26,10 +26,9 @@ The default slot holds the annotated text. The `comment` slot holds the note.
 | ------------------- | --------- | ---------------- | ------------------------------ |
 | `strokeWidth`       | `number`  | `2`              |                                |
 | `bracketColor`      | `string`  | `'currentColor'` |                                |
-| `commentMaxWidth`   | `number`  | `260`            |                                |
+| `commentMaxWidth`   | `number`  | `256`            |                                |
 | `mobileBreakpoint`  | `number`  | `768`            |                                |
 | `disableAnimation`  | `boolean` | `false`          | Also off under reduced motion. |
-| `verticalSpacing`   | `number`  | `8`              |                                |
 | `horizontalSpacing` | `number`  | `10`             |                                |
 
 ## MediaEmbed
@@ -104,8 +103,9 @@ import Callout from "@/components/mdx/Callout.astro";
 
 ## Mark
 
-[`Mark.astro`](../src/components/mdx/Mark.astro) highlights its content with a
-gradient background instead of a solid color.
+[`Mark.astro`](../src/components/mdx/Mark.astro) highlights the lower half of
+its content, like a highlighter pen. Pass a light `color`: dark mode dims it so
+the white text stays readable.
 
 ```mdx
 import Mark from "@/components/mdx/Mark.astro";
