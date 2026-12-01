@@ -48,11 +48,12 @@ Astro's file-based router.
 ## `src/layouts`
 
 - [`Layout.astro`](../src/layouts/Layout.astro) is the HTML shell: global
-  styles, the head from `BaseHead`, the language picker and a slot.
+  styles, the head from `BaseHead`, the language picker, and the centred
+  `<main>` column that every page fills. An `aside` slot sits outside it.
 - [`PostLayout.astro`](../src/layouts/PostLayout.astro) wraps `Layout` for post
-  pages. It adds the post header, the table of contents and the footnote styles.
-  Both layouts take the post `slug`, so the language picker and the hreflang
-  links know which languages have that post.
+  pages. It adds the post header and puts the table of contents in the `aside`
+  slot. Both layouts take the post `slug`, so the language picker and the
+  hreflang links know which languages have that post.
 
 ## `src/components`
 
@@ -61,10 +62,11 @@ Astro's file-based router.
   [mdx-components.md](mdx-components.md).
 - [`seo`](../src/components/seo) owns everything in `<head>`.
   [`BaseHead.astro`](../src/components/seo/BaseHead.astro) writes the meta, Open
-  Graph and Twitter tags, which point at the page's generated card, the font
-  preload, the `ClientRouter`, and includes `HreflangLinks`, `StructuredData`
-  (JSON-LD, built from [`src/config/site.ts`](../src/config/site.ts)) and, in
-  production builds only, `Analytics`.
+  Graph and Twitter tags, which point at the page's generated card, the `<Font>`
+  tags (Inter is preloaded), the `ClientRouter`, and includes `HreflangLinks`,
+  `StructuredData` (JSON-LD, built from
+  [`src/config/site.ts`](../src/config/site.ts)) and, in production builds only,
+  `Analytics`.
 - [`blog`](../src/components/blog) renders the post header, the year-grouped
   post list on the home page, and the table of contents. The header shows a date
   only for a post.
@@ -132,17 +134,18 @@ frontmatter must satisfy. See [writing-posts.md](writing-posts.md).
 ## `src/styles`
 
 There is no Tailwind config file. [`global.css`](../src/styles/global.css)
-imports Tailwind and the typography plugin, and its `@theme` block holds the
-design tokens: colours (with the dark-mode override), fonts, text sizes and the
-column width. Components use the token classes, such as `text-text-secondary`
-and `bg-surface`, never a raw colour.
+imports Tailwind, and its `@theme` block holds the design tokens: colours (with
+the dark-mode override), fonts, text sizes and the column width. Body text is
+`text-sm` (14px on a 20px line, weight 460) and headings are `text-base`.
+Components use the token classes, such as `text-text-secondary` and
+`bg-surface`, never a raw value.
 
-- [`prose.css`](../src/styles/prose.css) tunes `.prose` for posts. It skips
-  anything inside `.not-prose`, such as `Callout` and `MediaEmbed`.
-- [`toc.css`](../src/styles/toc.css) styles the table of contents and the
-  highlight on a heading the reader jumped to.
-- [`footnotes.css`](../src/styles/footnotes.css) styles the footnotes section
-  and is only imported by `PostLayout`.
+[`prose.css`](../src/styles/prose.css) styles `.prose`, the article on posts and
+the home page, and the GFM footnotes section. It lives in Tailwind's components
+layer, so a utility class wins over it. Its block rules match direct children of
+the article only, so an embedded component such as `Callout` or `MediaEmbed`
+keeps its own spacing. A component's own styles, such as the table of contents
+and its heading highlight, live in the component.
 
 ## `public`
 
@@ -162,4 +165,5 @@ footnote backreference links, and turns the `<h2 id="footnote-label">` into an
 Tailwind integrations, the sitemap (every page except the `/` redirect, with
 hreflang alternates), i18n routing (`en` and `es`, with `en` also prefixed), the
 `satteri` Markdown processor with `footnote-fixes` registered as a hast plugin,
-the `/` redirect, always-inlined stylesheets, and viewport prefetching.
+the `/` redirect, the fonts (variable Inter, Commit Mono and Caveat from
+Fontsource), always-inlined stylesheets, and viewport prefetching.

@@ -12,17 +12,17 @@ const linkProps = isExternal
   : {};
 ---
 
-<a href={href} class:list={['styled-link', className]} {...linkProps} {...rest}>
+<a href={href} class:list={['link', className]} {...linkProps} {...rest}>
   <slot />{
     isExternal && (
-      <span class='text-text-secondary ml-0.5 inline-block align-text-bottom'>
         <svg
-          class='m-0 p-0'
-          width='15'
-          height='15'
+          class='text-text-secondary ml-0.5'
+          width='14'
+          height='14'
           viewBox='0 0 16 16'
           fill='none'
           xmlns='http://www.w3.org/2000/svg'
+          aria-hidden='true'
         >
           <path
             d='M8 5H5C3.89543 5 3 5.89543 3 7V12C3 13.1046 3.89543 14 5 14H10C11.1046 14 12 13.1046 12 12V8.5'
@@ -39,7 +39,26 @@ const linkProps = isExternal
             stroke-linejoin='round'
           />
         </svg>
-      </span>
     )
   }
 </a>
+
+<style>
+  /* Footnotes set --link-color to keep their links muted. */
+  .link {
+    position: relative;
+    color: var(--link-color, var(--color-link));
+    transition: color 150ms ease-out;
+  }
+
+  svg {
+    display: inline;
+    vertical-align: -0.125em;
+    opacity: 0.6;
+    transition: opacity 150ms ease-out;
+  }
+
+  .link:hover svg {
+    opacity: 1;
+  }
+</style>

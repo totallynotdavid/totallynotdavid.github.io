@@ -2,7 +2,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import footnoteFixes from './plugins/footnote-fixes.ts';
 import {
   DEFAULT_LANGUAGE,
@@ -22,6 +22,29 @@ export default defineConfig({
     }),
   ],
   site: SITE_URL,
+  fonts: [
+    {
+      provider: fontProviders.fontsource(),
+      name: 'Inter',
+      cssVariable: '--font-inter',
+      weights: ['100 900'],
+      fallbacks: ['sans-serif'],
+    },
+    {
+      provider: fontProviders.fontsource(),
+      name: 'Commit Mono',
+      cssVariable: '--font-commit-mono',
+      weights: [400],
+      fallbacks: ['monospace'],
+    },
+    {
+      provider: fontProviders.fontsource(),
+      name: 'Caveat',
+      cssVariable: '--font-caveat',
+      weights: [400],
+      fallbacks: ['cursive'],
+    },
+  ],
   redirects: { '/': `/${DEFAULT_LANGUAGE}/` },
 
   i18n: {

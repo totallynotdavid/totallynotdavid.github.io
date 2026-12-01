@@ -1,6 +1,6 @@
 ---
+import { Font } from 'astro:assets';
 import { ClientRouter } from 'astro:transitions';
-import interLatin400 from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import Analytics from '@/components/Analytics.astro';
 import HreflangLinks from '@/components/seo/HreflangLinks.astro';
 import StructuredData from '@/components/seo/StructuredData.astro';
@@ -34,13 +34,9 @@ const ogImageURL = new URL(ogImage.path, Astro.site);
 />
 <meta name='color-scheme' content='light dark' />
 <link rel='icon' type='image/png' sizes='139x139' href='/icon.png' />
-<link
-  rel='preload'
-  href={interLatin400}
-  as='font'
-  type='font/woff2'
-  crossorigin='anonymous'
-/>
+<Font cssVariable='--font-inter' preload />
+<Font cssVariable='--font-commit-mono' />
+<Font cssVariable='--font-caveat' />
 
 <title>{title}</title>
 <meta name='description' content={description} />
