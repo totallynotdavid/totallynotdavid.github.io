@@ -1,5 +1,5 @@
 ---
-import { getLocale } from '@/i18n/utils';
+import { formatDate } from '@/i18n/utils';
 
 interface Props {
   title: string;
@@ -8,19 +8,13 @@ interface Props {
 }
 
 const { title, lang, pubDate } = Astro.props;
-
-const formattedDate = pubDate?.toLocaleDateString(getLocale(lang), {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
 ---
 
 <header class='mb-1 flex flex-col gap-1'>
   <h1 class='font-medium'>{title}</h1>
   {
     pubDate && (
-      <time datetime={pubDate.toISOString()}>{formattedDate}</time>
+      <time datetime={pubDate.toISOString()}>{formatDate(pubDate, lang)}</time>
     )
   }
 </header>

@@ -5,7 +5,6 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/caveat/400.css';
 import '@fontsource/commit-mono/400.css';
-import type { ImageMetadata } from 'astro';
 import BaseHead from '@/components/seo/BaseHead.astro';
 import LanguagePicker from '@/components/ui/LanguagePicker.astro';
 import { DEFAULT_LANGUAGE } from '@/config/site';
@@ -14,7 +13,6 @@ import { useTranslations } from '@/i18n/utils';
 interface Props {
   title?: string;
   description?: string;
-  ogImage?: ImageMetadata;
   slug?: string;
   type?: 'BlogPosting' | 'WebPage';
   pubDate?: Date;

@@ -1,6 +1,6 @@
 ---
 import '@/styles/footnotes.css';
-import type { ImageMetadata, MarkdownHeading } from 'astro';
+import type { MarkdownHeading } from 'astro';
 import PostHeader from '@/components/blog/PostHeader.astro';
 import TableOfContents from '@/components/blog/TableOfContents.astro';
 import { DEFAULT_LANGUAGE } from '@/config/site';
@@ -13,20 +13,11 @@ interface Props {
   headings: MarkdownHeading[];
   pubDate: Date;
   updatedDate?: Date;
-  ogImage?: ImageMetadata;
   keywords?: string[];
 }
 
-const {
-  title,
-  slug,
-  description,
-  headings,
-  pubDate,
-  updatedDate,
-  ogImage,
-  keywords,
-} = Astro.props;
+const { title, slug, description, headings, pubDate, updatedDate, keywords } =
+  Astro.props;
 ---
 
 <Layout
@@ -36,7 +27,6 @@ const {
   type='BlogPosting'
   pubDate={pubDate}
   updatedDate={updatedDate}
-  ogImage={ogImage}
   keywords={keywords}
 >
   <div class='relative w-full'>

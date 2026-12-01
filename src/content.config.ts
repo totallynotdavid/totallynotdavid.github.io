@@ -4,16 +4,14 @@ import { z } from 'astro/zod';
 
 const postsCollection = defineCollection({
   loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/posts' }),
-  schema: ({ image }) =>
-    z.object({
-      title: z.string(),
-      pubDate: z.coerce.date(),
-      updatedDate: z.coerce.date().optional(),
-      description: z.string().optional(),
-      keywords: z.array(z.string()).optional(),
-      draft: z.boolean().default(false),
-      ogImage: image().optional(),
-    }),
+  schema: z.object({
+    title: z.string(),
+    pubDate: z.coerce.date(),
+    updatedDate: z.coerce.date().optional(),
+    description: z.string().optional(),
+    keywords: z.array(z.string()).optional(),
+    draft: z.boolean().default(false),
+  }),
 });
 
 const homeCollection = defineCollection({
