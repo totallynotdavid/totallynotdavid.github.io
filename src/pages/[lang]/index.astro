@@ -26,22 +26,15 @@ const { Content: HomeContent } = await render(home);
 ---
 
 <Layout title={t('site.title')} description={t('site.description')} type='WebPage'>
-  <main class='flex w-full justify-center px-6 pt-12 pb-10 md:pt-20'>
-    <div class='w-full max-w-column'>
-      <article class='prose-a:styled-link prose dark:prose-invert mb-8 max-w-none'>
-        <PostHeader title={t('site.title')} lang={lang} />
-        <HomeContent components={mdxComponents} />
-      </article>
+  <article class='prose mb-8'>
+    <PostHeader title={t('site.title')} lang={lang} />
+    <HomeContent components={mdxComponents} />
+  </article>
 
-      <PostList />
+  <PostList />
 
-      <footer
-        class="before:bg-border m-0 pt-10 before:mb-9.5 before:block before:h-px before:w-12.5 before:content-['']"
-      >
-        <p class='text-text-secondary text-[13px] font-[460] opacity-70'>
-          {t('footer.tagline')}
-        </p>
-      </footer>
-    </div>
-  </main>
+  <footer class='pt-10'>
+    <hr class='border-border mb-9.5 w-12.5' />
+    <p class='text-text-secondary text-xs opacity-70'>{t('footer.tagline')}</p>
+  </footer>
 </Layout>
