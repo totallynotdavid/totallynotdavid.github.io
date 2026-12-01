@@ -95,8 +95,9 @@ Settings travel from props to the script as `data-*` attributes.
   [`TableOfContents.astro`](../src/components/blog/TableOfContents.astro) marks
   the section in view and flashes a heading the reader jumps to.
 - `<annotated-text>` in
-  [`Annotation.astro`](../src/components/mdx/Annotation.astro) draws the bracket
-  and switches to a layout under the text on narrow screens.
+  [`Annotation.astro`](../src/components/mdx/Annotation.astro) draws a
+  rough-notation bracket once the text scrolls into view, and moves the note
+  under the text when it does not fit beside it.
 - `<code-block>` in [`Pre.astro`](../src/components/ui/Pre.astro) copies the
   code to the clipboard.
 

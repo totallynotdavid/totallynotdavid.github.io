@@ -1,258 +1,89 @@
----
-interface Props {
-  strokeWidth?: number;
-  bracketColor?: string;
-  commentMaxWidth?: number;
-  mobileBreakpoint?: number;
-  disableAnimation?: boolean;
-  horizontalSpacing?: number;
-}
-
-const {
-  strokeWidth = 2,
-  bracketColor = 'currentColor',
-  commentMaxWidth = 256,
-  mobileBreakpoint = 768,
-  disableAnimation = false,
-  horizontalSpacing = 10,
-} = Astro.props;
----
-
-<annotated-text
-  class='annotation block pt-4'
-  data-comment-max-width={commentMaxWidth}
-  data-mobile-breakpoint={mobileBreakpoint}
-  data-horizontal-spacing={horizontalSpacing}
-  data-disable-animation={disableAnimation}
-  style={{
-    '--commentMaxWidth': `${commentMaxWidth}px`,
-    '--horizontalSpacing': `${horizontalSpacing}px`
-  }}
->
-  <div class='relative'>
-    <div class='annotation-text relative'>
-      <slot />
-      <svg
-        class='annotation-bracket pointer-events-none absolute overflow-visible'
-        aria-hidden='true'
-      >
-        <path
-          class='annotation-path fill-none stroke-current opacity-80 transition-[stroke,opacity] duration-300'
-          stroke-width={strokeWidth}
-          stroke-linecap='round'
-          stroke-linejoin='round'
-          stroke={bracketColor}
-        >
-        </path>
-      </svg>
-    </div>
-
-    <div
-      class="annotation-comment font-cursive text-note text-balance select-none transition-colors duration-300 ease-out"
-    >
-      <slot name='comment' />
-    </div>
+<annotated-text class='annotation relative block pt-4 text-text-secondary'>
+  <div class='annotation-text text-text-primary'>
+    <slot />
+  </div>
+  <div class='annotation-comment font-cursive text-note text-balance select-none'>
+    <slot name='comment' />
   </div>
 </annotated-text>
 
 <style>
-  .annotation {
-    --bracket-width: 44px;
-  }
-
-  .annotation-bracket {
-    left: calc(100% + var(--horizontalSpacing));
-    width: var(--bracket-width);
-    height: calc(100% + 32px);
-    top: -16px;
-  }
-
   .annotation-comment {
-    position: absolute;
-    left: calc(100% + var(--horizontalSpacing) + var(--bracket-width) + 14px);
-    top: 50%;
-    transform: translateY(-50%);
-    width: max-content;
-    max-width: var(--commentMaxWidth);
-  }
-
-  /* Under the text the comment stays in the flow, so a comment that wraps
-     pushes the next paragraph down instead of overlapping it. */
-  .mobile-layout .annotation-bracket {
-    left: 0;
-    top: calc(100% + 8px);
-    width: 100%;
-    height: 28px;
-  }
-
-  .mobile-layout .annotation-comment {
-    position: static;
-    transform: none;
-    width: auto;
+    max-width: 16rem;
     margin: 0 auto;
-    padding-top: 2.25rem;
+    padding-top: 1.5rem;
     text-align: center;
   }
 
-  .annotation:hover .annotation-comment {
-    color: var(--color-text-secondary);
-  }
-
-  .annotation:hover .annotation-path {
-    opacity: 100%;
-    stroke: var(--color-text-secondary);
-  }
-
-  @keyframes drawBracket {
-    from {
-      stroke-dashoffset: var(--path-length);
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .annotation-path {
-      stroke-dashoffset: 0 !important;
-      animation: none !important;
-    }
-    .annotation-comment {
-      transition: opacity 0.3s ease !important;
-    }
+  .annotation[data-wide] .annotation-comment {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 16rem;
+    padding-top: 1rem;
+    text-align: left;
+    transform: translateX(2rem) translateY(-50%);
   }
 </style>
 
 <script>
-  const BRACKET_WIDTH = 44;
-  const COMMENT_GAP = 14;
+  import { annotate } from 'rough-notation';
+  import type { RoughAnnotation } from 'rough-notation/lib/model';
+
+  /* The side comment needs its 2rem gap, its 16rem width and a 1rem margin
+     to the viewport edge. */
+  const SIDE_SPACE_REM = 19;
   const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
-  const wobble = (base: number, amount = 0.8): number =>
-    base + (Math.random() - 0.5) * amount;
-
-  const safeSize = (value: number, fallback: number): number =>
-    Number.isFinite(value) && value > 0 ? Math.max(value, 8) : fallback;
-
-  function verticalBracket(height: number): string {
-    const h = safeSize(height, 50);
-    const top = 4;
-    const bottom = h - 4;
-    const x = 26;
-    const hook = 18;
-    const w = wobble;
-
-    return [
-      `M ${x} ${w(top)}`,
-      `C ${w(x - hook * 0.3)} ${w(top + 0.3)}, ${w(x - hook * 0.7)} ${w(top - 0.2)}, ${w(x - hook)} ${w(top + 0.4)}`,
-      `M ${w(x - 1)} ${w(top + 2)}`,
-      `C ${w(x - 1.8)} ${w(top + (bottom - top) * 0.2)}, ${w(x - 0.5)} ${w(top + (bottom - top) * 0.5)}, ${w(x - 1)} ${w(bottom - 2)}`,
-      `M ${w(x - hook)} ${w(bottom - 0.4)}`,
-      `C ${w(x - hook * 0.7)} ${w(bottom + 0.2)}, ${w(x - hook * 0.3)} ${w(bottom - 0.3)}, ${x} ${w(bottom)}`,
-    ].join(' ');
-  }
-
-  function horizontalBracket(width: number): string {
-    const wd = safeSize(width, 100);
-    const left = 4;
-    const right = wd - 4;
-    const y = 12;
-    const hook = 14;
-    const w = wobble;
-
-    return [
-      `M ${w(left)} ${w(y)}`,
-      `C ${w(left - 0.3)} ${w(y - hook * 0.3)}, ${w(left + 0.2)} ${w(y - hook * 0.7)}, ${w(left - 0.4)} ${w(y - hook)}`,
-      `M ${w(left + 2)} ${w(y - 1)}`,
-      `C ${w(left + (right - left) * 0.2)} ${w(y - 1.8)}, ${w(left + (right - left) * 0.5)} ${w(y - 0.5)}, ${w(right - 2)} ${w(y - 1)}`,
-      `M ${w(right + 0.4)} ${w(y - hook)}`,
-      `C ${w(right - 0.2)} ${w(y - hook * 0.7)}, ${w(right + 0.3)} ${w(y - hook * 0.3)}, ${right} ${w(y)}`,
-    ].join(' ');
-  }
-
   class AnnotatedText extends HTMLElement {
-    private observer: ResizeObserver | null = null;
-    private frame = 0;
+    private annotation: RoughAnnotation | null = null;
+    private wide: boolean | null = null;
+    private seen = false;
+    private inView: IntersectionObserver | null = null;
+    private resized: ResizeObserver | null = null;
 
     connectedCallback(): void {
-      this.layout();
-      this.observer = new ResizeObserver(() => this.layout());
-      this.observer.observe(this);
-      this.observer.observe(document.body);
+      this.place();
+      this.inView = new IntersectionObserver(([entry]) => {
+        if (!entry?.isIntersecting) return;
+        this.inView?.disconnect();
+        this.seen = true;
+        this.annotation?.show();
+      });
+      this.inView.observe(this);
+      this.resized = new ResizeObserver(() => this.place());
+      this.resized.observe(document.documentElement);
     }
 
     disconnectedCallback(): void {
-      this.observer?.disconnect();
-      cancelAnimationFrame(this.frame);
+      this.inView?.disconnect();
+      this.resized?.disconnect();
+      this.annotation?.remove();
     }
 
     private get text(): HTMLElement {
       return this.querySelector('.annotation-text') as HTMLElement;
     }
 
-    private get svg(): SVGElement {
-      return this.querySelector('.annotation-bracket') as SVGElement;
-    }
+    /* The bracket sits right of the text when the comment fits beside it,
+       and under it otherwise. rough-notation redraws on its own resizes;
+       a side change needs a new annotation. */
+    private place(): void {
+      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const free = window.innerWidth - this.text.getBoundingClientRect().right;
+      const wide = free >= SIDE_SPACE_REM * rem;
+      if (wide === this.wide) return;
 
-    private get path(): SVGPathElement {
-      return this.querySelector('.annotation-path') as SVGPathElement;
-    }
-
-    private get comment(): HTMLElement | null {
-      return this.querySelector('.annotation-comment');
-    }
-
-    private useMobileLayout(textRight: number): boolean {
-      const { commentMaxWidth, mobileBreakpoint, horizontalSpacing } =
-        this.dataset;
-      if (window.innerWidth <= Number(mobileBreakpoint)) return true;
-      if (!this.comment) return false;
-
-      const needed = BRACKET_WIDTH + COMMENT_GAP + Number(commentMaxWidth);
-      const available =
-        window.innerWidth - (textRight + Number(horizontalSpacing));
-      return available < needed;
-    }
-
-    private layout(): void {
-      const rect = this.text.getBoundingClientRect();
-      const mobile = this.useMobileLayout(rect.right);
-      this.classList.toggle('mobile-layout', mobile);
-
-      if (mobile) {
-        this.svg.setAttribute('viewBox', `0 0 ${rect.width} 28`);
-        this.path.setAttribute('d', horizontalBracket(rect.width));
-      } else {
-        const height = rect.height + 32;
-        this.svg.setAttribute('viewBox', `-14 0 58 ${height + 4}`);
-        this.path.setAttribute('d', verticalBracket(height));
-      }
-
-      this.draw(mobile);
-    }
-
-    private draw(mobile: boolean): void {
-      if (
-        this.dataset.disableAnimation === 'true' ||
-        window.matchMedia(REDUCED_MOTION).matches
-      ) {
-        return;
-      }
-
-      const length = this.path.getTotalLength();
-      if (length <= 0) return;
-
-      const style = this.path.style;
-      style.animation = '';
-      style.strokeDasharray = `${length}`;
-      style.strokeDashoffset = `${length}`;
-      style.setProperty('--path-length', `${length}`);
-
-      cancelAnimationFrame(this.frame);
-      this.frame = requestAnimationFrame(() => {
-        const duration = Math.max(300, length * (mobile ? 8 : 12));
-        style.animation = `drawBracket ${duration}ms ease-out forwards`;
+      this.wide = wide;
+      this.toggleAttribute('data-wide', wide);
+      this.annotation?.remove();
+      this.annotation = annotate(this.text, {
+        type: 'bracket',
+        brackets: [wide ? 'right' : 'bottom'],
+        padding: wide ? [4, 6] : [6, 4],
+        animate: !window.matchMedia(REDUCED_MOTION).matches,
       });
+      if (this.seen) this.annotation.show();
     }
   }
 
