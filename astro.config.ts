@@ -14,7 +14,7 @@ export default defineConfig({
   integrations: [
     mdx(),
     sitemap({
-      filter: (page) => new URL(page).pathname !== '/',
+      filter: (page) => !['/', '/3xx/'].includes(new URL(page).pathname),
       i18n: {
         defaultLocale: DEFAULT_LANGUAGE,
         locales: Object.fromEntries(SUPPORTED_LANGUAGES.map((l) => [l, l])),
@@ -46,6 +46,7 @@ export default defineConfig({
     },
   ],
   redirects: { '/': `/${DEFAULT_LANGUAGE}/` },
+  experimental: { redirectPage: true },
 
   i18n: {
     defaultLocale: DEFAULT_LANGUAGE,

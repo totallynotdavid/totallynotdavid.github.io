@@ -32,12 +32,35 @@ const {
     <BaseHead lang={lang} title={title} description={description} type={type} {...seo} />
   </head>
   <body>
-    <div class='absolute top-4 right-4 z-50 lg:fixed'>
+    <div class='top-fade' aria-hidden='true'></div>
+    <div class='absolute top-8.5 right-4.5 z-50 md:top-4 md:right-4 lg:fixed'>
       <LanguagePicker slug={seo.slug} />
     </div>
     <slot name='aside' />
-    <main class='mx-auto box-content max-w-column px-6 pt-20 pb-10'>
+    <main class='mx-auto box-content max-w-column px-6 pt-8 pb-10 md:pt-20'>
       <slot />
     </main>
   </body>
 </html>
+
+<style>
+  /* Text scrolling under the top edge fades out instead of being cut. */
+  .top-fade {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 9;
+    height: 2.5rem;
+    pointer-events: none;
+    background: linear-gradient(
+      var(--color-background),
+      color-mix(in srgb, var(--color-background), transparent 46%) 34%,
+      color-mix(in srgb, var(--color-background), transparent 81%) 65%,
+      color-mix(in srgb, var(--color-background), transparent 96%) 86%,
+      transparent
+    );
+
+    @media (min-width: 768px) {
+      height: 8rem;
+    }
+  }
+</style>

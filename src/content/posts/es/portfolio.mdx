@@ -87,8 +87,8 @@ modificados:
 export const mdxComponents = {
   a: Link,
   h1: H1,
-  h2: H2,
   hr: HrDots,
+  pre: Pre,
 };
 ```
 
@@ -114,7 +114,7 @@ bien diseñadas.
 </Annotation>
 
 La implementación calcula las dimensiones del texto anotado y genera dinámicamente datos
-de ruta SVG. Los métodos `createVerticalBracket` y `createHorizontalBracket` usan
+de ruta SVG. Las funciones `verticalBracket` y `horizontalBracket` usan
 matemáticas aleatorias a través de una función `wobble` para crear una apariencia
 imperfecta, dibujada a mano.
 

@@ -19,14 +19,12 @@ const languageOptions = (await getAlternates(slug)).map((code) => ({
 
 {languageOptions.length > 1 && (
 <nav aria-label='Language switcher'>
-  <ul
-    class='m-0 flex list-none items-center gap-2 p-0 text-xs font-medium'
-  >
+  <ul class='flex items-center text-xs'>
     {
       languageOptions.map(({ code, href, isActive }) => (
         <li>
           {isActive ? (
-            <span class='text-text-primary touch-target rounded bg-black/5 px-2 py-1 dark:bg-white/10'>
+            <span class='text-text-primary block px-1.5 py-1' aria-current='true'>
               {code.toUpperCase()}
             </span>
           ) : (
@@ -34,7 +32,7 @@ const languageOptions = (await getAlternates(slug)).map((code) => ({
               href={href}
               hreflang={code}
               lang={code}
-              class='text-text-secondary hover:text-text-primary touch-target rounded px-2 py-1 underline-offset-4 transition-colors focus-visible:ring-2 focus-visible:ring-black/30 dark:focus-visible:ring-white/30'
+              class='text-text-secondary/70 hover:text-text-primary block rounded px-1.5 py-1 transition-colors'
             >
               {code.toUpperCase()}
             </a>

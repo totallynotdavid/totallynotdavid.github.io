@@ -82,8 +82,8 @@ More interestingly, I can customize basic HTML elements through a mapping system
 export const mdxComponents = {
   a: Link,
   h1: H1,
-  h2: H2,
   hr: HrDots,
+  pre: Pre,
 };
 ```
 
@@ -107,7 +107,7 @@ commentary without interrupting text flow, similar to well-designed print magazi
 </Annotation>
 
 The implementation calculates annotated text dimensions and dynamically generates SVG path
-data. The `createVerticalBracket` and `createHorizontalBracket` methods use randomized
+data. The `verticalBracket` and `horizontalBracket` functions use randomized
 math through a `wobble` function to create an imperfect, hand-drawn appearance.
 
 On mobile, the bracket flips horizontal and appears below the text. A `ResizeObserver`

@@ -5,108 +5,93 @@ interface Props {
   commentMaxWidth?: number;
   mobileBreakpoint?: number;
   disableAnimation?: boolean;
-  verticalSpacing?: number;
   horizontalSpacing?: number;
 }
 
 const {
   strokeWidth = 2,
   bracketColor = 'currentColor',
-  commentMaxWidth = 260,
+  commentMaxWidth = 256,
   mobileBreakpoint = 768,
   disableAnimation = false,
-  verticalSpacing = 8,
   horizontalSpacing = 10,
 } = Astro.props;
 ---
 
 <annotated-text
-  class='annotation relative mt-4 inline-block'
+  class='annotation block pt-4'
   data-comment-max-width={commentMaxWidth}
   data-mobile-breakpoint={mobileBreakpoint}
   data-horizontal-spacing={horizontalSpacing}
   data-disable-animation={disableAnimation}
   style={{
     '--commentMaxWidth': `${commentMaxWidth}px`,
-    '--verticalSpacing': `${verticalSpacing}px`,
     '--horizontalSpacing': `${horizontalSpacing}px`
   }}
 >
-  <span class='annotation-text relative z-10 inline-block'>
-    <slot />
-  </span>
+  <div class='relative'>
+    <div class='annotation-text relative'>
+      <slot />
+      <svg
+        class='annotation-bracket pointer-events-none absolute overflow-visible'
+        aria-hidden='true'
+      >
+        <path
+          class='annotation-path fill-none stroke-current opacity-80 transition-[stroke,opacity] duration-300'
+          stroke-width={strokeWidth}
+          stroke-linecap='round'
+          stroke-linejoin='round'
+          stroke={bracketColor}
+        >
+        </path>
+      </svg>
+    </div>
 
-  <svg
-    class='annotation-bracket pointer-events-none absolute inset-0 overflow-visible'
-    aria-hidden='true'
-  >
-    <path
-      class='annotation-path fill-none stroke-current opacity-80 transition-[stroke,opacity] duration-300'
-      stroke-width={strokeWidth}
-      stroke-linecap='round'
-      stroke-linejoin='round'
-      stroke={bracketColor}
+    <div
+      class="annotation-comment font-cursive text-note text-balance select-none transition-colors duration-300 ease-out"
     >
-    </path>
-  </svg>
-
-  <div
-    class="annotation-comment pointer-events-none absolute font-cursive text-xl wrap-break-word whitespace-normal opacity-100 transition-colors duration-300 ease-out"
-  >
-    <slot name='comment' />
+      <slot name='comment' />
+    </div>
   </div>
 </annotated-text>
 
 <style>
   .annotation {
     --bracket-width: 44px;
-    --comment-offset: 36px;
   }
 
-  .annotation .annotation-bracket {
+  .annotation-bracket {
     left: calc(100% + var(--horizontalSpacing));
     width: var(--bracket-width);
     height: calc(100% + 32px);
     top: -16px;
   }
 
-  .annotation .annotation-comment {
+  .annotation-comment {
+    position: absolute;
     left: calc(100% + var(--horizontalSpacing) + var(--bracket-width) + 14px);
     top: 50%;
     transform: translateY(-50%);
-    max-width: calc(var(--commentMaxWidth) - 1rem);
     width: max-content;
+    max-width: var(--commentMaxWidth);
   }
 
-  .annotation.mobile-layout {
-    margin-bottom: calc(var(--comment-offset) + 30px);
-  }
-
-  .annotation.mobile-layout .annotation-bracket {
-    left: -18px;
-    top: calc(100% + var(--verticalSpacing));
-    width: calc(100% + 36px);
+  /* Under the text the comment stays in the flow, so a comment that wraps
+     pushes the next paragraph down instead of overlapping it. */
+  .mobile-layout .annotation-bracket {
+    left: 0;
+    top: calc(100% + 8px);
+    width: 100%;
     height: 28px;
   }
 
-  .annotation.mobile-layout .annotation-comment {
-    top: calc(100% + var(--comment-offset));
-    left: 50%;
-    transform: translateX(-50%);
+  .mobile-layout .annotation-comment {
+    position: static;
+    transform: none;
+    width: auto;
+    margin: 0 auto;
+    padding-top: 2.25rem;
     text-align: center;
-    max-width: min(100vw - 32px, var(--commentMaxWidth));
-  }
-
-  .annotation-comment.flip-left {
-    left: auto;
-    right: calc(var(--bracket-width) + 14px);
-    transform: translateY(-50%);
-  }
-
-  .annotation.mobile-layout .annotation-comment.flip-left {
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
   }
 
   .annotation:hover .annotation-comment {
@@ -235,24 +220,15 @@ const {
       this.classList.toggle('mobile-layout', mobile);
 
       if (mobile) {
-        const width = Math.max(rect.width + 8, rect.width * 1.1);
-        this.svg.setAttribute('viewBox', `0 0 ${width} 28`);
-        this.path.setAttribute('d', horizontalBracket(width));
+        this.svg.setAttribute('viewBox', `0 0 ${rect.width} 28`);
+        this.path.setAttribute('d', horizontalBracket(rect.width));
       } else {
         const height = rect.height + 32;
         this.svg.setAttribute('viewBox', `-14 0 58 ${height + 4}`);
         this.path.setAttribute('d', verticalBracket(height));
-        this.flipComment();
       }
 
       this.draw(mobile);
-    }
-
-    private flipComment(): void {
-      if (!this.comment) return;
-      const overflows =
-        this.comment.getBoundingClientRect().right > window.innerWidth - 16;
-      this.comment.classList.toggle('flip-left', overflows);
     }
 
     private draw(mobile: boolean): void {
