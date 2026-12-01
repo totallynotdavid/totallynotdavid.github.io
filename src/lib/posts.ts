@@ -4,7 +4,6 @@ import type { SupportedLanguage } from '@/i18n/config';
 
 export type Post = CollectionEntry<'posts'>;
 
-/** Drafts are only built by the dev server. */
 export async function getPosts(): Promise<Post[]> {
   return getCollection(
     'posts',
@@ -12,7 +11,6 @@ export async function getPosts(): Promise<Post[]> {
   );
 }
 
-/** A post id is `lang/slug`: the folder is the language, the file the slug. */
 export function parsePostId(id: string) {
   const [lang, ...slugParts] = id.split('/');
   return { lang: lang as SupportedLanguage, slug: slugParts.join('/') };
@@ -23,7 +21,6 @@ export function getPostUrl(post: Post): string {
   return getRelativeLocaleUrl(lang, slug);
 }
 
-/** The posts written in `lang`, grouped by year, newest first. */
 export async function getPostsByYear(lang: string) {
   const byYear = new Map<number, Post[]>();
 

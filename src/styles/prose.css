@@ -49,7 +49,6 @@
     font-weight: 560;
   }
 
-  /* A section heading follows a paragraph and needs room above. */
   & > p + h2 {
     padding-top: 2.25rem;
   }
@@ -76,7 +75,6 @@
     letter-spacing: var(--text-sm--letter-spacing);
   }
 
-  /* MediaEmbed renders a figure. The paragraph after it needs no top padding. */
   & > figure + p {
     padding-top: 0;
   }

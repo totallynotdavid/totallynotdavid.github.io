@@ -1,8 +1,8 @@
 # MDX components
 
-Four components in [`src/components/mdx`](../src/components/mdx) are available
-to post `.mdx` files. Import each one where you use it, with the `@/` alias for
-`src/`.
+A post can use the four components in
+[`src/components/mdx`](../src/components/mdx). Import each one in the post that
+uses it, with the `@/` alias for `src/`.
 
 ## Annotation
 

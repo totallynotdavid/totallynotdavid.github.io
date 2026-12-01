@@ -1,7 +1,32 @@
 # Architecture
 
-The code map of this Astro site: what each directory is responsible for, and how
-a request for `/<lang>/<slug>` becomes a rendered post.
+Astro builds every page ahead of time from MDX files, so the site is static
+HTML. This page follows one post, `src/content/posts/en/caefisica.mdx`, until it
+becomes `/en/caefisica`. Then it lists what each directory holds.
+
+## From an MDX file to a page
+
+1. During the build, the `satteri` processor configured in
+   [`astro.config.ts`](../astro.config.ts) compiles each post's MDX and runs
+   [`footnote-fixes`](../plugins/footnote-fixes.ts) over the resulting HTML
+   tree.
+2. `getStaticPaths` in
+   [`[slug].astro`](../src/pages/%5Blang%5D/%5Bslug%5D.astro) calls `getPosts`,
+   which reads the `posts` collection that the glob loader in
+   [`content.config.ts`](../src/content.config.ts) backs. It splits each entry
+   id, here `en/caefisica`, into `lang` and `slug`, and generates one static
+   route per post.
+3. For each route, the page calls `render(post)` to get the compiled `Content`
+   component and its `headings`, and passes them to `PostLayout`.
+4. `PostLayout` renders `PostHeader` and `TableOfContents` from the headings,
+   wraps the page in `Layout`, and renders
+   `<Content components={mdxComponents} />`. `mdxComponents`
+   ([`mdx.ts`](../src/components/mdx.ts)) maps the `a`, `h1` and `hr` Markdown
+   elements to their `ui` components. `Annotation`, `Callout`, `Mark` and
+   `MediaEmbed` appear only where a post imports them.
+5. `Layout` reads the language from `Astro.currentLocale`, which Astro derives
+   from the `i18n` settings in `astro.config.ts`, and uses it for the translated
+   UI strings, the hreflang links and the structured data.
 
 ## `src/pages`
 
@@ -124,26 +149,3 @@ footnote backreference links, and turns the `<h2 id="footnote-label">` into an
 Tailwind integrations, i18n routing (`en` and `es`, with `en` also prefixed),
 the `satteri` Markdown processor with `footnote-fixes` registered as a hast
 plugin, the `/` redirect, always-inlined stylesheets, and viewport prefetching.
-
-## From `/<lang>/<slug>` to a rendered post
-
-1. During the build, the `satteri` processor configured in `astro.config.ts`
-   compiles each post's MDX and runs `footnote-fixes` over the resulting HTML
-   tree.
-2. `getStaticPaths` in
-   [`[slug].astro`](../src/pages/%5Blang%5D/%5Bslug%5D.astro) calls `getPosts`,
-   which reads the `posts` collection that the glob loader in
-   `content.config.ts` backs. It splits each entry id, for example
-   `en/caefisica`, into `lang` and `slug`, and generates one static route per
-   post.
-3. For each route, the page calls `render(post)` to get the compiled `Content`
-   component and its `headings`, and passes them to `PostLayout`.
-4. `PostLayout` renders `PostHeader` and `TableOfContents` from the headings,
-   wraps the page in `Layout`, and renders
-   `<Content components={mdxComponents} />`. `mdxComponents`
-   ([`mdx.ts`](../src/components/mdx.ts)) maps the `a`, `h1` and `hr` Markdown
-   elements to their `ui` components. `Annotation`, `Callout`, `Mark` and
-   `MediaEmbed` appear only where a post imports them.
-5. `Layout` reads the language from `Astro.currentLocale`, which Astro derives
-   from the `i18n` settings in `astro.config.ts`, and uses it for the translated
-   UI strings, the hreflang links and the structured data.
