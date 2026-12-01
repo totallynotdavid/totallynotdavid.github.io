@@ -1,78 +1,4 @@
 @layer components {
-  .prose {
-    & > p {
-      padding-top: 1rem;
-    }
-
-    & > figure + p {
-      padding-top: 0;
-    }
-
-    & :is(h1, h2, h3) {
-      text-wrap: balance;
-    }
-
-    & h1 {
-      font-size: var(--text-base);
-      line-height: var(--text-base--line-height);
-      letter-spacing: var(--text-base--letter-spacing);
-      font-weight: 600;
-    }
-
-    & h2 {
-      font-weight: 560;
-    }
-
-    & > p + h2 {
-      padding-top: 2.25rem;
-    }
-
-    & > ul {
-      padding: 1rem 0 0 1.25rem;
-      list-style: disc;
-
-      & > li + li {
-        padding-top: 0.25rem;
-      }
-
-      & > li::marker {
-        color: var(--color-text-secondary);
-      }
-    }
-
-    & strong {
-      font-weight: 600;
-    }
-
-    & sup {
-      padding-left: 0.2em;
-      font-size: 0.65em;
-      line-height: 1;
-    }
-
-    & :not(pre) > code {
-      font-size: 0.875em;
-      font-weight: 400;
-      background-color: var(--color-surface);
-      padding: 0.125rem 0.3125rem;
-      border-radius: 0.25rem;
-      box-decoration-break: clone;
-    }
-
-    & pre {
-      margin-top: 1.25rem;
-      padding: 0.875rem 1rem;
-      border-radius: 0.5rem;
-      background-color: var(--color-surface);
-      font-size: var(--text-code);
-      line-height: var(--text-code--line-height);
-      letter-spacing: 0;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      tab-size: 2;
-    }
-  }
-
   /* GFM footnotes. footnote-fixes strips the backref link's class, and the
      backref is stretched over its item so a click anywhere returns. */
   .footnotes {
@@ -122,6 +48,114 @@
       z-index: 1;
       overflow: hidden;
       text-indent: -9999px;
+    }
+  }
+
+  .prose {
+    & > p {
+      padding-top: 1rem;
+    }
+
+    & > figure + p {
+      padding-top: 0;
+    }
+
+    & :is(h1, h2, h3) {
+      text-wrap: balance;
+    }
+
+    & h1 {
+      font-weight: 600;
+    }
+
+    & h2 {
+      font-weight: 560;
+    }
+
+    & > p + h2 {
+      padding-top: 2.25rem;
+    }
+
+    & > :is(ul, ol) {
+      padding: 0.5rem 0 1rem 1.25rem;
+
+      & > li {
+        position: relative;
+        padding: 0 0 0.5rem 0.75rem;
+
+        &:last-child {
+          padding-bottom: 0;
+        }
+      }
+    }
+
+    & > ul > li::before {
+      content: "";
+      position: absolute;
+      right: 100%;
+      top: 0.675em;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: color-mix(
+        in srgb,
+        var(--color-text-secondary),
+        transparent 30%
+      );
+    }
+
+    & > ol {
+      counter-reset: item;
+
+      & > li {
+        counter-increment: item;
+
+        &::before {
+          content: counter(item) ".";
+          position: absolute;
+          right: 100%;
+          color: color-mix(in srgb, var(--color-text-primary), transparent 60%);
+          font-variant-numeric: tabular-nums;
+        }
+      }
+    }
+
+    & > :is(h1, h2) + :is(ul, ol) {
+      padding-top: 1.5rem;
+    }
+
+    & strong {
+      font-weight: 600;
+    }
+
+    & sup {
+      padding-left: 0.2em;
+      font-size: 0.65em;
+      line-height: 1;
+    }
+
+    & :not(pre) > code {
+      font-size: 0.9em;
+      font-weight: 400;
+      line-height: 1;
+      color: color-mix(in srgb, currentColor, transparent 25%);
+      background-color: var(--color-surface);
+      padding: 0.1rem 0.2rem;
+      border-radius: 0.25rem;
+      box-decoration-break: clone;
+    }
+
+    & pre {
+      margin-top: 1.25rem;
+      padding: 0.875rem 1rem;
+      border-radius: 0.5rem;
+      background-color: var(--color-surface);
+      font-size: var(--text-code);
+      line-height: var(--text-code--line-height);
+      letter-spacing: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      tab-size: 2;
     }
   }
 }
