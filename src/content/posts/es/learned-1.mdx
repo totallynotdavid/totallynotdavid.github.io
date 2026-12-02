@@ -1,0 +1,110 @@
+---
+title: "Cosas que aprendí, #1"
+pubDate: 2026-05-29
+description: "Python sin GIL, el gestor de instalación de Python, git worktrees y algunas notas sobre finanzas y el Perú."
+---
+
+import MediaEmbed from "@/components/mdx/MediaEmbed.astro";
+import Mark from "@/components/mdx/Mark.astro";
+import tilelang from "@/assets/deepseek-v4-tilelang.png";
+
+Esta semana aprendí algunas cosas:
+
+- Python tiene versiones _free-threaded_ desde la 3.13 (octubre de 2024). Estas
+  versiones quitan el bloqueo global del intérprete (GIL), lo que, según la
+  [documentación de Python](https://docs.python.org/3/howto/free-threading-python.html),
+  permite usar toda la potencia del procesador al correr hilos en paralelo en
+  los núcleos disponibles. En la 3.13 eran experimentales. Desde la 3.14
+  (octubre de 2025) tienen soporte oficial
+  ([PEP 779](https://peps.python.org/pep-0779/)), pero siguen siendo opcionales.
+  Para compilar una desde el código fuente, pasa `--disable-gil` a `configure`.
+- Python ahora tiene un gestor de instalación oficial para Windows. Instala
+  versiones de Python y te deja cambiar entre ellas. Viene del
+  [PEP 773](https://peps.python.org/pep-0773/), aceptado en abril de 2025, y
+  [python.org/downloads](https://www.python.org/downloads/) ya lo ofrece.
+  [Steve Dower](https://github.com/zooba), que trabaja en Microsoft, escribió la
+  primera versión en diciembre de 2024.[^1]
+- Los git worktrees te dejan tener varias ramas de un mismo repositorio abiertas
+  a la vez, cada una en su propia carpeta. Claude Code los usa para
+  [correr sesiones en paralelo](https://code.claude.com/docs/en/worktrees).
+  Organizar un reto de git podría ser divertido, y la
+  [capacitación de git para recién egresados](https://speakerdeck.com/mixi_engineers/2025_new_grad_training_git_basic)
+  de MIXI tiene buen material para uno.
+
+Una pequeña tangente:
+
+- First Brands, una empresa de autopartes, pidió prestados miles de millones de
+  dólares a bancos y prestamistas directos. Usó facturas falsas y
+  <Mark>dio el mismo inventario en garantía dos o tres veces</Mark>. También
+  escondió deuda fuera de su balance. Cada prestamista solo veía sus propios
+  préstamos. El
+  [Departamento de Justicia](https://www.justice.gov/usao-sdny/pr/first-brands-executives-charged-multibillion-dollar-fraud)
+  acusó al fundador y a su hermano en enero.
+- Lo más probable es que Anthropic sea rentable mucho antes que OpenAI. OpenAI
+  está perdiendo mucho dinero ahora para dominar el mercado después. Anthropic
+  crece sin gastar más de lo que tiene. Berber Jin cuenta en el WSJ que
+  Anthropic vendió unos
+  [US$ 4,800 millones](https://www.wsj.com/tech/ai/openai-anthropic-profitability-e9f5bcd6)
+  en el primer trimestre y que
+  [espera su primera ganancia operativa](https://www.wsj.com/tech/ai/mind-blowing-growth-is-about-to-propel-anthropic-into-its-first-profitable-quarter-7edbf2f4)
+  en el trimestre que cierra en junio, con ingresos de US$ 10,900 millones.
+- DeepSeek
+  [estaría negociando](https://finance.yahoo.com/sectors/technology/articles/chinas-chip-fund-talks-lead-140854438.html)
+  su primera ronda de inversión. Lanzó
+  [V4](https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro) el mes pasado. Muchos
+  de sus kernels ahora están escritos en
+  [TileLang](https://github.com/tile-ai/tilelang) en lugar de CUDA. Del paper:
+
+  <MediaEmbed
+    src={tilelang}
+    alt="Fragmento del paper de DeepSeek V4: las divergencias KL exactas entre los logits del modelo maestro y del alumno se calculan con un kernel especializado de TileLang, que acelera el cálculo y reduce la asignación dinámica de memoria."
+  />
+
+  El paper también prueba su esquema de paralelismo de expertos en chips Huawei
+  Ascend. Está claro que DeepSeek quiere depender menos de NVIDIA.
+- Starlink es el único negocio rentable de SpaceX. Según el
+  [formulario S-1](https://www.sec.gov/Archives/edgar/data/1181412/000162828026036936/spaceexplorationtechnologi.htm)
+  de SpaceX, el segmento de conectividad, que es sobre todo Starlink, facturó
+  US$ 11,400 millones en 2025, alrededor del 61% del total, y tuvo
+  US$ 4,400 millones de ganancia operativa. Los segmentos espacial y de IA
+  perdieron dinero.
+- Tim Cook
+  [deja de ser CEO de Apple](https://9to5mac.com/2026/04/20/apple-ceo-tim-cook-stepping-down-john-ternus/)
+  el 31 de agosto, y John Ternus lo reemplazará. Con Cook, los ingresos anuales
+  de Apple pasaron de US$ 108,000 millones en 2011 a US$ 416,000 millones en
+  2025, casi cuatro veces más.
+
+Y, perdón, otra tangente:
+
+- Cuando escribes un libro, normalmente te quedas con los derechos de autor y la
+  editorial se queda con los derechos de publicación. Con algunas editoriales,
+  eso incluye tus borradores. Lo aprendí en
+  [The Pragmatic Engineer](https://blog.pragmaticengineer.com/four-years-on-writing-a-tech-book-pitching-to-a-publisher/).
+
+Del lado peruano:
+
+- G. Westreicher
+  [escribe en Gestión](https://gestion.pe/tu-dinero/criptomonedas-casi-3-millones-de-peruanos-ya-invierten-en-ellas-que-gran-ahorro-obtienen-noticia/)
+  que casi 3 millones de peruanos invierten en cripto. La fuente es el gerente de
+  Binance para la región. Hacia el final, la cifra pasa a ser 2.9 millones
+  (bueno)… <Mark>de descargas de la app</Mark> (ay, no). Él mismo dice que no
+  cuenta usuarios activos.
+- G. Westreicher
+  [informa en Gestión](https://gestion.pe/tu-dinero/moodys-alerta-elevada-deuda-de-petroperu-con-banco-de-la-nacion-esta-en-riesgo-el-bn-noticia/)
+  que, según Moody's, los préstamos a Petroperú eran el 18.29% de la cartera de
+  créditos directos del Banco de la Nación en diciembre de 2025. ¿Qué?
+- Las utilidades del sector microfinanciero peruano se están recuperando, como
+  informa Z. Ramirez
+  [en Gestión](https://gestion.pe/tu-dinero/cajas-y-financieras-amasan-mas-ganancias-quien-manda-en-las-5-mas-afortunadas-noticia/).
+  Hasta mayo de 2026, las que más ganan (utilidad neta) son Caja Huancayo
+  (S/ 80.6 millones), Caja Piura (S/ 78.5 millones), Caja Cusco
+  (S/ 67.7 millones) y Caja Arequipa (S/ 63.7 millones). Las cajas rurales
+  también se recuperan. Pero los créditos casi no crecieron. Según Ronald
+  Casana, del Colegio de Economistas de Lima, las utilidades vienen sobre todo
+  de menores provisiones y menores gastos financieros.
+
+[^1]:
+    Su primer commit es
+    [db97382](https://github.com/zooba/pymanager/commit/db973825fcec0f1defe7b105a30bb8ea0755ae72).
+    Después, el desarrollo pasó a
+    [python/pymanager](https://github.com/python/pymanager).
