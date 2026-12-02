@@ -5,95 +5,102 @@ description: "Free-threaded Python, Python's install manager, git worktrees, and
 ---
 
 import MediaEmbed from "@/components/mdx/MediaEmbed.astro";
+import Mark from "@/components/mdx/Mark.astro";
 import tilelang from "@/assets/deepseek-v4-tilelang.png";
 
 This week I learned a few things:
 
-- Python has had free-threaded builds since 3.13 (October 2024). Without the
-  global interpreter lock (GIL), this build _"allows for full utilization of
-  the available processing power by running threads in parallel on available
-  CPU cores"_. In 3.13 it was experimental; since 3.14 (October 2025) it is
-  officially supported, but still optional. To build it from source, pass
-  `--disable-gil` to `configure`. _Source:
-  [Python docs](https://docs.python.org/3/howto/free-threading-python.html),
-  [PEP 779](https://peps.python.org/pep-0779/)._
-- Python now has an official install manager for Windows. It installs and
-  switches Python versions, not packages. The proposal is
+- Python has had free-threaded builds since 3.13 (October 2024). They drop the
+  global interpreter lock (GIL), which, as the
+  [Python docs](https://docs.python.org/3/howto/free-threading-python.html) put
+  it, _"allows for full utilization of the available processing power by
+  running threads in parallel on available CPU cores"_. They were experimental
+  in 3.13. Since 3.14 (October 2025) they are officially supported
+  ([PEP 779](https://peps.python.org/pep-0779/)), but still optional. To build
+  one from source, pass `--disable-gil` to `configure`.
+- Python now has an official install manager for Windows. I first thought it was
+  a package manager, but it manages Python itself: it installs Python versions
+  and switches between them. It comes from
   [PEP 773](https://peps.python.org/pep-0773/), accepted in April 2025, and
   [python.org/downloads](https://www.python.org/downloads/) now offers it.
   [Steve Dower](https://github.com/zooba), who works at Microsoft, wrote the
-  first prototype in December 2024
-  ([db97382](https://github.com/zooba/pymanager/commit/db973825fcec0f1defe7b105a30bb8ea0755ae72)).
-  Development moved to [python/pymanager](https://github.com/python/pymanager).
+  first version in December 2024.[^1]
 - Git worktrees let you check out several branches of one repository at once,
   each in its own folder. Claude Code uses them to
-  [run parallel sessions](https://code.claude.com/docs/en/worktrees). A git
-  challenge could be a fun event to host. MIXI's
+  [run parallel sessions](https://code.claude.com/docs/en/worktrees). Hosting a
+  git challenge could be fun, and MIXI's
   [git training for new grads](https://speakerdeck.com/mixi_engineers/2025_new_grad_training_git_basic)
   has good material for one.
 
 A small tangent:
 
 - First Brands, an auto parts maker, borrowed billions from banks and direct
-  lenders against fake invoices and against inventory it had already pledged
-  two or three times. It also hid debt off its balance sheet. Each lender saw
-  only its own slice, so nobody saw the whole picture. Prosecutors charged the
-  founder and his brother in January. _Source:
-  [Department of Justice](https://www.justice.gov/usao-sdny/pr/first-brands-executives-charged-multibillion-dollar-fraud)._
+  lenders. It used fake invoices and
+  <Mark>pledged the same inventory two or three times</Mark>. It also hid debt
+  off its balance sheet. Each lender only saw its own loans. The
+  [Department of Justice](https://www.justice.gov/usao-sdny/pr/first-brands-executives-charged-multibillion-dollar-fraud)
+  charged the founder and his brother in January.
 - Anthropic will likely turn a profit long before OpenAI. OpenAI is losing a lot
-  of money now to become the dominant player later; Anthropic is growing closer
-  to its means. Anthropic made about $4.8 billion in sales in the first quarter
-  and expects its first operating profit in the June quarter, on $10.9 billion
-  in revenue. _Source:
-  [Berber Jin/WSJ](https://www.wsj.com/tech/ai/openai-anthropic-profitability-e9f5bcd6),
-  [Berber Jin/WSJ](https://www.wsj.com/tech/ai/mind-blowing-growth-is-about-to-propel-anthropic-into-its-first-profitable-quarter-7edbf2f4)._
-- DeepSeek is reportedly in talks to raise money for the first time. It released
-  [V4](https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro) last month. Its
-  kernels are no longer all CUDA: many are written in
-  [TileLang](https://github.com/tile-ai/tilelang):
+  of money now to become the dominant player later. Anthropic is growing within
+  its means. Berber Jin reports in the WSJ that Anthropic made about
+  [$4.8 billion in sales](https://www.wsj.com/tech/ai/openai-anthropic-profitability-e9f5bcd6)
+  in the first quarter, and that it
+  [expects its first operating profit](https://www.wsj.com/tech/ai/mind-blowing-growth-is-about-to-propel-anthropic-into-its-first-profitable-quarter-7edbf2f4)
+  in the June quarter, on $10.9 billion in revenue.
+- DeepSeek is
+  [reportedly in talks](https://finance.yahoo.com/sectors/technology/articles/chinas-chip-fund-talks-lead-140854438.html)
+  to raise money for the first time. It released
+  [V4](https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro) last month. Many of
+  its kernels are now written in [TileLang](https://github.com/tile-ai/tilelang)
+  instead of CUDA. From the paper:
 
   <MediaEmbed
     src={tilelang}
     alt="Excerpt from the DeepSeek V4 paper: the exact KL divergences between teacher and student logits are computed using a specialized TileLang kernel, which accelerates the computation and curtails dynamic memory allocation."
   />
 
-  The paper also validates its expert-parallelism
-  scheme on Huawei Ascend chips, not only NVIDIA GPUs. DeepSeek is clearly
-  working to depend less on NVIDIA. _Source:
-  [DeepSeek/Hugging Face](https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro),
-  [Quartz](https://finance.yahoo.com/sectors/technology/articles/chinas-chip-fund-talks-lead-140854438.html)._
-- Starlink is SpaceX's only profitable business. SpaceX's connectivity segment,
-  mostly Starlink, made $11.4 billion in revenue in 2025, about 61% of the
-  company's total, and $4.4 billion in operating income. The space and AI
-  segments both lost money. _Source:
-  [SpaceX S-1](https://www.sec.gov/Archives/edgar/data/1181412/000162828026036936/spaceexplorationtechnologi.htm)._
-- Tim Cook is stepping down as Apple's CEO on August 31, and John Ternus will
-  replace him. Under Cook, Apple's yearly revenue grew from $108 billion in 2011
-  to $416 billion in 2025, almost four times as much. _Source:
-  [9to5Mac](https://9to5mac.com/2026/04/20/apple-ceo-tim-cook-stepping-down-john-ternus/)._
+  The paper also tests its expert-parallelism scheme on Huawei Ascend chips.
+  DeepSeek clearly wants to depend less on NVIDIA.
+- Starlink is SpaceX's only profitable business. In SpaceX's
+  [S-1 filing](https://www.sec.gov/Archives/edgar/data/1181412/000162828026036936/spaceexplorationtechnologi.htm),
+  the connectivity segment, mostly Starlink, made $11.4 billion in revenue in
+  2025, about 61% of the total, and $4.4 billion in operating income. The space
+  and AI segments lost money.
+- Tim Cook is
+  [stepping down](https://9to5mac.com/2026/04/20/apple-ceo-tim-cook-stepping-down-john-ternus/)
+  as Apple's CEO on August 31, and John Ternus will replace him. Under Cook,
+  Apple's yearly revenue grew from $108 billion in 2011 to $416 billion in 2025,
+  almost four times as much.
 
 And, sorry for this, another tangent:
 
-- When you write a book, you usually keep the copyright, but the publisher owns
-  the publishing rights. With some publishers, that includes your drafts.
-  _Source:
-  [The Pragmatic Engineer](https://blog.pragmaticengineer.com/four-years-on-writing-a-tech-book-pitching-to-a-publisher/)._
+- When you write a book, you usually keep the copyright, and the publisher gets
+  the publishing rights. With some publishers, that includes your drafts. I
+  learned this from
+  [The Pragmatic Engineer](https://blog.pragmaticengineer.com/four-years-on-writing-a-tech-book-pitching-to-a-publisher/).
 
 On the Peruvian side:
 
-- A headline claims that almost 3 million Peruvians invest in crypto. The source
-  is Binance's manager for the region. Toward the end, the number becomes 2.9
-  million (fine)… app downloads (oh, no). He also says it does not count active
-  users. _Source:
-  [G. Westreicher/Gestión](https://gestion.pe/tu-dinero/criptomonedas-casi-3-millones-de-peruanos-ya-invierten-en-ellas-que-gran-ahorro-obtienen-noticia/)._
-- In December 2025, loans to Petroperú were 18.29% of Banco de la Nación's direct
-  loan portfolio, according to Moody's. What? _Source:
-  [G. Westreicher/Gestión](https://gestion.pe/tu-dinero/moodys-alerta-elevada-deuda-de-petroperu-con-banco-de-la-nacion-esta-en-riesgo-el-bn-noticia/)._
-- Profits are recovering in Peru's microfinance sector. Through May 2026, the
-  top earners by net income are Caja Huancayo
-  (PEN 80.6M), Caja Piura (PEN 78.5M), Caja Cusco (PEN 67.7M) and Caja Arequipa
-  (PEN 63.7M). Rural microfinance institutions are recovering too. But
-  the rebound does not come from more lending. According to Ronald Casana, from
-  the Colegio de Economistas de Lima, it comes mainly from lower provisions and
-  lower financial expenses. _Source:
-  [Z. Ramirez/Gestión](https://gestion.pe/tu-dinero/cajas-y-financieras-amasan-mas-ganancias-quien-manda-en-las-5-mas-afortunadas-noticia/)._
+- G. Westreicher
+  [writes in Gestión](https://gestion.pe/tu-dinero/criptomonedas-casi-3-millones-de-peruanos-ya-invierten-en-ellas-que-gran-ahorro-obtienen-noticia/)
+  that almost 3 million Peruvians invest in crypto. The source is Binance's
+  manager for the region. Toward the end, the number becomes 2.9 million
+  (fine)… <Mark>app downloads</Mark> (oh, no). He also says it does not count
+  active users.
+- G. Westreicher
+  [reports in Gestión](https://gestion.pe/tu-dinero/moodys-alerta-elevada-deuda-de-petroperu-con-banco-de-la-nacion-esta-en-riesgo-el-bn-noticia/)
+  that, according to Moody's, loans to Petroperú were 18.29% of Banco de la
+  Nación's direct loan portfolio in December 2025. What?
+- Profits are recovering in Peru's microfinance sector, as Z. Ramirez
+  [reports in Gestión](https://gestion.pe/tu-dinero/cajas-y-financieras-amasan-mas-ganancias-quien-manda-en-las-5-mas-afortunadas-noticia/).
+  Through May 2026, the top earners by net income
+  are Caja Huancayo (PEN 80.6M), Caja Piura (PEN 78.5M), Caja Cusco (PEN 67.7M)
+  and Caja Arequipa (PEN 63.7M). Rural microfinance institutions are recovering
+  too. Loans did not grow much, though. Ronald Casana, from the Colegio de
+  Economistas de Lima, says the profits come mainly from lower provisions and
+  lower financial expenses.
+
+[^1]:
+    His first commit is
+    [db97382](https://github.com/zooba/pymanager/commit/db973825fcec0f1defe7b105a30bb8ea0755ae72).
+    Development later moved to [python/pymanager](https://github.com/python/pymanager).
