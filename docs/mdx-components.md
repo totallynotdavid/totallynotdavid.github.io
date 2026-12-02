@@ -8,9 +8,9 @@ uses it, with the `@/` alias for `src/`.
 
 [`Annotation.astro`](../src/components/mdx/Annotation.astro) puts a side note
 next to the wrapped text. A [rough-notation](https://roughnotation.com) bracket
-draws itself the first time the text scrolls into view. The bracket and note
-move below the text when the note does not fit to its right. Both take the
-secondary text colour.
+draws itself in the text colour the first time the text scrolls into view. On a
+viewport wider than 1080px the note sits to the right of the text; on a narrower
+one the bracket and note move below it.
 
 ```mdx
 import Annotation from "@/components/mdx/Annotation.astro";

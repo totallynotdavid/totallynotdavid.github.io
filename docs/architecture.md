@@ -97,7 +97,7 @@ Settings travel from props to the script as `data-*` attributes.
 - `<annotated-text>` in
   [`Annotation.astro`](../src/components/mdx/Annotation.astro) draws a
   rough-notation bracket once the text scrolls into view, and moves the note
-  under the text when it does not fit beside it.
+  under the text on a viewport 1080px wide or narrower.
 - `<code-block>` in [`Pre.astro`](../src/components/ui/Pre.astro) copies the
   code to the clipboard.
 
