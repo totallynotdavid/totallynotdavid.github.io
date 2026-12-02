@@ -1,8 +1,8 @@
-<annotated-text class='annotation relative block pt-4 text-text-secondary'>
-  <div class='annotation-text text-text-primary'>
+<annotated-text class='annotation relative block pt-4'>
+  <div class='annotation-text'>
     <slot />
   </div>
-  <div class='annotation-comment font-cursive text-note text-balance select-none'>
+  <div class='annotation-comment font-cursive text-note text-text-note text-balance select-none'>
     <slot name='comment' />
   </div>
 </annotated-text>
@@ -19,7 +19,9 @@
     position: absolute;
     top: 50%;
     left: 100%;
-    width: 16rem;
+    /* The text spans the centred column, so 50vw - 50% is the space right
+       of it; the note keeps its 2rem gap and a 1rem margin to the edge. */
+    width: min(16rem, 50vw - 50% - 3rem);
     padding-top: 1rem;
     text-align: left;
     transform: translateX(2rem) translateY(-50%);
@@ -30,9 +32,8 @@
   import { annotate } from 'rough-notation';
   import type { RoughAnnotation } from 'rough-notation/lib/model';
 
-  /* The side comment needs its 2rem gap, its 16rem width and a 1rem margin
-     to the viewport edge. */
-  const SIDE_SPACE_REM = 19;
+  /* Above this viewport width the column leaves room for the side comment. */
+  const WIDE_PX = 1080;
   const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
   class AnnotatedText extends HTMLElement {
@@ -65,13 +66,10 @@
       return this.querySelector('.annotation-text') as HTMLElement;
     }
 
-    /* The bracket sits right of the text when the comment fits beside it,
-       and under it otherwise. rough-notation redraws on its own resizes;
-       a side change needs a new annotation. */
+    /* rough-notation redraws on its own resizes; a side change needs a new
+       annotation. */
     private place(): void {
-      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-      const free = window.innerWidth - this.text.getBoundingClientRect().right;
-      const wide = free >= SIDE_SPACE_REM * rem;
+      const wide = window.innerWidth > WIDE_PX;
       if (wide === this.wide) return;
 
       this.wide = wide;

@@ -44,21 +44,63 @@ const linkProps = isExternal
 </a>
 
 <style>
-  /* Footnotes set --link-color to keep their links muted. */
+  /* Prose links keep the text colour over a thin line. Footnote links are
+     blue and carry the external icon; footnote references carry neither. */
   .link {
     position: relative;
-    color: var(--link-color, var(--color-link));
+    color: inherit;
     transition: color 150ms ease-out;
   }
 
+  .link::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    border-radius: 2px;
+    background: var(--color-link-line);
+    pointer-events: none;
+    transition: background-color 150ms ease-out;
+  }
+
+  .link:hover::before {
+    background: var(--color-link-line-hover);
+  }
+
   svg {
-    display: inline;
+    display: none;
     vertical-align: -0.125em;
     opacity: 0.6;
     transition: opacity 150ms ease-out;
   }
 
-  .link:hover svg {
-    opacity: 1;
+  :global(.footnotes) .link {
+    color: var(--color-link);
+
+    &::before {
+      display: none;
+    }
+
+    & svg {
+      display: inline;
+    }
+
+    &:hover svg {
+      opacity: 1;
+    }
+  }
+
+  :global(sup) .link::before {
+    display: none;
+  }
+
+  /* The footnote backref covers its whole item, so a click anywhere on the
+     note returns to the reference. */
+  .link[data-footnote-backref] {
+    position: absolute;
+    inset: 0 0 0.5em;
+    z-index: 1;
+    overflow: hidden;
+    text-indent: -9999px;
   }
 </style>
