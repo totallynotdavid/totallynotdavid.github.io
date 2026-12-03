@@ -1,18 +1,17 @@
 {
-  "name": "totallynotdavid-portfolio",
+  "name": "totallynotdavid.github.io",
   "type": "module",
-  "private": "true",
+  "private": true,
   "scripts": {
     "dev": "astro dev",
     "dev:host": "astro dev --host",
     "build": "astro build",
     "preview": "astro preview",
     "typecheck": "astro check",
-    "lint": "biome ci .",
-    "lint:docs": "oxfmt --check '**/*.{md,yml,yaml}'",
-    "test:editor": "bun plugins/editor/roundtrip.ts",
-    "fix": "biome check --write . && oxfmt '**/*.{md,yml,yaml}'",
-    "check": "bun run lint && bun run typecheck && bun run lint:docs && bun run test:editor && bun run build"
+    "lint": "biome ci . && oxfmt --check",
+    "test": "bun test",
+    "fix": "biome check --write . && oxfmt",
+    "check": "bun run lint && bun run typecheck && bun run test && bun run build"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.4.10",
@@ -33,6 +32,7 @@
     "@tiptap/extension-table": "^3.35.1",
     "@tiptap/pm": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
+    "@types/bun": "^1.4.5",
     "oxfmt": "0.81.0",
     "typescript": "6.0.3",
     "yaml": "^2.9.1"

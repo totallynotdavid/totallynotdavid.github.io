@@ -216,7 +216,7 @@ build. On the dev server it connects the following pieces:
    the file's definitions and refuses it unless it reads as the same text and
    marks.
 
-[`roundtrip.ts`](../plugins/editor/roundtrip.ts), run as `bun run test:editor`,
+[`roundtrip.test.ts`](../plugins/editor/roundtrip.test.ts), run by `bun test`,
 opens every block of every post through the same schema. It fails when a block
 would change text on a save without edits, or can not take an appended word. It
 also drops each component import of a post, adds it back as a save does, and

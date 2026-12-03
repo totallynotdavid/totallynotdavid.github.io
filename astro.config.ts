@@ -77,10 +77,6 @@ export default defineConfig({
     defaultStrategy: 'viewport',
   },
 
-  image: {
-    domains: [new URL(SITE_URL).hostname],
-  },
-
   vite: {
     plugins: [tailwindcss()],
   },

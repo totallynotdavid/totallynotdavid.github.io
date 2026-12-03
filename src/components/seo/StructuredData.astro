@@ -1,5 +1,4 @@
 ---
-import { createImageObject } from '@/components/seo/utils';
 import { DEFAULT_LANGUAGE, SITE_CONFIG } from '@/config/site';
 import { useTranslations } from '@/i18n/utils';
 
@@ -20,6 +19,15 @@ const { type, title, description, pubDate, updatedDate, ogImage, keywords } =
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
 const siteUrl = new URL('/', Astro.site).toString();
+
+function createImageObject(image: Props['ogImage'], baseUrl: string) {
+  return {
+    '@type': 'ImageObject',
+    url: new URL(image.path, baseUrl).toString(),
+    width: image.width,
+    height: image.height,
+  };
+}
 
 const personId = `${siteUrl}#person`;
 const websiteId = `${siteUrl}#website`;
