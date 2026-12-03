@@ -1,11 +1,10 @@
 ---
-interface Props {
-  id?: string;
-}
-const { id } = Astro.props;
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'h1'>;
 ---
 
 <div class='flex items-center gap-2 pt-16 pb-6'>
-  <h1 id={id}><slot /></h1>
+  <h1 {...Astro.props}><slot /></h1>
   <div class='bg-border h-px grow'></div>
 </div>

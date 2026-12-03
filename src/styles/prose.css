@@ -152,6 +152,25 @@
       overflow-wrap: anywhere;
       tab-size: 2;
     }
+
+    & table {
+      width: 100%;
+      margin-top: 1.25rem;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & :is(th, td) {
+      padding: 0.375rem 0.75rem 0.375rem 0;
+      border-bottom: 1px solid var(--color-border);
+      vertical-align: top;
+    }
+
+    /* A GFM alignment arrives as an inline style, which still wins. */
+    & th {
+      font-weight: 560;
+      text-align: start;
+    }
   }
 }
 

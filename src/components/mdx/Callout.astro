@@ -2,10 +2,11 @@
 interface Props {
   href: string;
 }
-const { href } = Astro.props;
+const { href, ...attributes } = Astro.props;
 ---
 
 <a
+  {...attributes}
   href={href}
   target='_blank'
   rel='noopener noreferrer'

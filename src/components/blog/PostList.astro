@@ -11,12 +11,12 @@ const isProd = import.meta.env.PROD;
 const postsByYear = await getPostsByYear(lang);
 ---
 
-<section class='group flex flex-col gap-2'>
+<section class='group flex flex-col gap-2' data-posts={lang}>
   {
     postsByYear.map(({ year, posts }, index) => (
       <>
         {index > 0 && <hr class='border-border border-t' />}
-        <div class='flex gap-8'>
+        <div class='flex gap-8' data-year={year}>
           <div class='text-text-secondary w-16 shrink-0 font-medium'>{year}</div>
           <div class='flex flex-1 flex-col gap-2'>
             {posts.map((post) => (

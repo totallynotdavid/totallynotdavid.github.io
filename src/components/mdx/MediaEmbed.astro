@@ -59,6 +59,7 @@ const {
   width,
   height,
   densities = [1, 2],
+  ...attributes
 } = Astro.props;
 
 const t = useTranslations(Astro.currentLocale ?? DEFAULT_LANGUAGE);
@@ -87,7 +88,7 @@ const imageProps = {
 } as const;
 ---
 
-<figure class='py-8'>
+<figure class='py-8' {...attributes}>
   <div
     class:list={[
       'media-container relative w-full overflow-hidden bg-surface',

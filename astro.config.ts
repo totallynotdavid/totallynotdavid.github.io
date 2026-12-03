@@ -3,6 +3,7 @@ import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, fontProviders } from 'astro/config';
+import postEditor from './plugins/editor/integration.ts';
 import footnoteFixes from './plugins/footnote-fixes.ts';
 import {
   DEFAULT_LANGUAGE,
@@ -13,6 +14,7 @@ import {
 export default defineConfig({
   integrations: [
     mdx(),
+    postEditor(),
     sitemap({
       filter: (page) => !['/', '/3xx/'].includes(new URL(page).pathname),
       i18n: {
