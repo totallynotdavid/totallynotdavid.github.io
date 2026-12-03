@@ -51,6 +51,7 @@ const Jsx = Mark.create({
         { 'data-jsx': name, title: `<${name}>`, class: html ?? null },
         0,
       ];
+
     const color = /color="([^"]*)"/.exec(open)?.[1];
     return [
       'mark',
@@ -91,9 +92,11 @@ const cell = { content: 'paragraph' };
 const alignColumns = new Plugin({
   appendTransaction(transactions, _old, state) {
     if (!transactions.some((tr) => tr.docChanged)) return null;
+
     const { tr } = state;
     state.doc.descendants((node, pos) => {
       if (node.type.name !== 'table') return true;
+
       const map = TableMap.get(node);
       for (let index = map.width; index < map.map.length; index++) {
         const at = map.map[index] ?? 0;
@@ -101,8 +104,10 @@ const alignColumns = new Plugin({
         if (node.nodeAt(at)?.attrs.align !== align)
           tr.setNodeAttribute(pos + 1 + at, 'align', align);
       }
+
       return false;
     });
+
     return tr.docChanged ? tr : null;
   },
 });

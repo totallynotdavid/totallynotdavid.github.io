@@ -67,23 +67,15 @@ function highlight(element: HTMLElement | undefined): void {
     className: 'post-editor-hover',
   });
   if (!tint.isConnected) document.body.append(tint);
+
   tint.hidden = !element;
   if (!element) return;
 
   const rect = element.getBoundingClientRect();
-  const style = getComputedStyle(element);
-  const framed =
-    style.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
-    Number.parseFloat(style.borderTopWidth) > 0;
-  const inset = (side: 'Top' | 'Right' | 'Bottom' | 'Left') =>
-    framed
-      ? -4
-      : (Number.parseFloat(style[`padding${side}`]) || 0) +
-        (Number.parseFloat(style[`border${side}Width`]) || 0) -
-        4;
-
+  const inset = insets(element);
   const top = rect.top + inset('Top');
   const left = rect.left + inset('Left');
+
   Object.assign(tint.style, {
     top: `${top + window.scrollY}px`,
     left: `${left + window.scrollX}px`,
@@ -92,18 +84,30 @@ function highlight(element: HTMLElement | undefined): void {
   });
 }
 
+/* How far in from each side of the block the tint starts, past a margin of
+   4px around what it covers. */
+function insets(
+  element: HTMLElement,
+): (side: 'Top' | 'Right' | 'Bottom' | 'Left') => number {
+  const style = getComputedStyle(element);
+  const framed =
+    style.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+    Number.parseFloat(style.borderTopWidth) > 0;
+  if (framed) return () => -4;
+
+  return (side) =>
+    (Number.parseFloat(style[`padding${side}`]) || 0) +
+    (Number.parseFloat(style[`border${side}Width`]) || 0) -
+    4;
+}
+
 export async function save(edit: Save): Promise<void> {
   if (state.kind !== 'open') return;
 
   const was = state;
   state = { ...was, kind: 'saving' };
-  const result = await fetch('/__editor/block', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(edit),
-  })
-    .then((response) => response.json() as Promise<Saved>)
-    .catch((error: unknown) => ({ error: String(error) }));
+
+  const result = await post(edit);
   if (state.kind !== 'saving' || state.session !== was.session) return;
 
   if ('error' in result) {
@@ -114,6 +118,17 @@ export async function save(edit: Save): Promise<void> {
   /* A write reloads the page; until then the block stays as it is. */
   if (result.changed) say('Saved.');
   else close();
+}
+
+/* A failed request answers as an error, as the server's refusal does. */
+function post(edit: Save): Promise<Saved> {
+  return fetch('/__editor/block', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(edit),
+  })
+    .then((response) => response.json() as Promise<Saved>)
+    .catch((error: unknown) => ({ error: String(error) }));
 }
 
 /* Closes the open block and drops a load in flight, whose token is then no
@@ -129,20 +144,11 @@ export function close(): void {
 
 /* Capture: the hard break binds Mod-Enter too, and ProseMirror would take
    the key before it bubbled here. */
-export function keys(
-  host: HTMLElement,
-  actions: { save: () => void; link?: () => void },
-): void {
+export function keys(host: HTMLElement, actions: Actions): void {
   host.addEventListener(
     'keydown',
     (event) => {
-      const mod = event.metaKey || event.ctrlKey;
-      let run: (() => void) | undefined;
-      if (event.key === 'Escape') {
-        swallowEscape();
-        run = close;
-      } else if (event.key === 'Enter' && mod) run = actions.save;
-      else if (event.key.toLowerCase() === 'k' && mod) run = actions.link;
+      const run = actionOf(event, actions);
       if (!run) return;
 
       event.preventDefault();
@@ -151,4 +157,24 @@ export function keys(
     },
     true,
   );
+}
+
+interface Actions {
+  save: () => void;
+  link?: () => void;
+}
+
+/* Escape closes, Mod-Enter saves and Mod-K links. */
+function actionOf(
+  event: KeyboardEvent,
+  actions: Actions,
+): (() => void) | undefined {
+  const mod = event.metaKey || event.ctrlKey;
+
+  if (event.key === 'Escape') {
+    swallowEscape();
+    return close;
+  }
+  if (event.key === 'Enter' && mod) return actions.save;
+  if (event.key.toLowerCase() === 'k' && mod) return actions.link;
 }

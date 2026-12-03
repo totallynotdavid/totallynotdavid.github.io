@@ -58,32 +58,47 @@ export function componentForm(
   const root = mdxToMdast(text, { position: true }) as unknown as MdNode;
   const node = find(root, start, end);
   if (!node) return;
-  const slots: Slot[] = [];
+
   const own = attributes(text, node);
   if (!own) return { ok: false, reason: 'its attributes could not be read' };
-  for (const attribute of own) {
-    if (attribute.quote) slots.push(attribute);
-    else if (attribute.expr) {
-      const image = imageSlot(text, attribute);
-      if (image) slots.push(image);
-    }
-  }
-  for (const child of node.children ?? []) {
-    if (!child.type.startsWith('mdxJsx') || child.children?.length) continue;
-    const found = attributes(text, child);
-    if (!found) continue;
-    const slot = found.find((a) => a.label === 'slot')?.value;
-    for (const attribute of found) {
-      if (!attribute.quote || attribute.label === 'slot') continue;
-      const content = /^set:(text|html)$/.test(attribute.label);
-      attribute.label =
-        content && slot ? slot : `${child.name} ${attribute.label}`;
-      slots.push(attribute);
-    }
-  }
+
+  const slots = [
+    ...ownSlots(text, own),
+    ...(node.children ?? []).flatMap((child) => childSlots(text, child)),
+  ];
   if (!slots.length)
     return { ok: false, reason: `a ${node.name} has no text attributes` };
+
   return { ok: true, form: { kind: 'component', start, end, slots } };
+}
+
+/* The element's quoted attributes, and its image attributes. */
+function ownSlots(text: string, own: Attribute[]): Slot[] {
+  return own.flatMap((attribute) => {
+    if (attribute.quote) return [attribute];
+    if (!attribute.expr) return [];
+
+    const image = imageSlot(text, attribute);
+    return image ? [image] : [];
+  });
+}
+
+/* The quoted attributes of an empty child element. A `set:text` or
+   `set:html` takes the name of the child's slot. */
+function childSlots(text: string, child: MdNode): Slot[] {
+  if (!child.type.startsWith('mdxJsx') || child.children?.length) return [];
+
+  const found = attributes(text, child);
+  if (!found) return [];
+
+  const slot = found.find((a) => a.label === 'slot')?.value;
+  return found
+    .filter((attribute) => attribute.quote && attribute.label !== 'slot')
+    .map((attribute) => {
+      const content = /^set:(text|html)$/.test(attribute.label);
+      const label = content && slot ? slot : `${child.name} ${attribute.label}`;
+      return { ...attribute, label };
+    });
 }
 
 function find(node: MdNode, start: number, end: number): MdNode | undefined {
@@ -113,60 +128,84 @@ const SPACE = /\s*/y;
 function attributes(text: string, node: MdNode): Attribute[] | undefined {
   const at = node.position?.start.offset;
   if (at == null || text[at] !== '<') return;
+
   const head = /<[A-Za-z][\w.:-]*/y;
   head.lastIndex = at;
   if (!head.exec(text)) return;
-  let i = head.lastIndex;
-  const skip = () => {
-    SPACE.lastIndex = i;
-    SPACE.exec(text);
-    i = SPACE.lastIndex;
-  };
+
   const found: Attribute[] = [];
-  for (;;) {
-    skip();
-    if (text[i] === '>' || text.startsWith('/>', i)) break;
-    NAME.lastIndex = i;
-    const name = NAME.exec(text)?.[0];
-    if (!name) return;
-    i = NAME.lastIndex;
-    skip();
-    if (text[i] !== '=') {
-      found.push(attribute(name, '', i, i));
-      continue;
-    }
-    i++;
-    skip();
-    const quote = text[i] ?? '';
-    if (quote === '"' || quote === "'") {
-      const close = text.indexOf(quote, i + 1);
-      if (close < 0) return;
-      found.push({
-        ...attribute(name, text.slice(i + 1, close), i, close + 1),
-        quote,
-        write: (value) => quoted(value, quote),
-      });
-      i = close + 1;
-    } else if (quote === '{') {
-      const close = braceEnd(text, i);
-      if (close < 0) return;
-      found.push({
-        ...attribute(name, text.slice(i + 1, close), i + 1, close),
-        expr: true,
-      });
-      i = close + 1;
-    } else return;
+  let i = skipSpace(text, head.lastIndex);
+  while (text[i] !== '>' && !text.startsWith('/>', i)) {
+    const read = readAttribute(text, i);
+    if (!read) return;
+
+    found.push(read.attribute);
+    i = skipSpace(text, read.end);
   }
-  const parsed = node.attributes ?? [];
-  const agrees =
+
+  return agrees(node.attributes ?? [], found) ? found : undefined;
+}
+
+/* One attribute from `from`, and where it ends. */
+function readAttribute(
+  text: string,
+  from: number,
+): { attribute: Attribute; end: number } | undefined {
+  NAME.lastIndex = from;
+  const name = NAME.exec(text)?.[0];
+  if (!name) return;
+
+  let i = skipSpace(text, NAME.lastIndex);
+  if (text[i] !== '=') return { attribute: attribute(name, '', i, i), end: i };
+
+  i = skipSpace(text, i + 1);
+  const quote = text[i] ?? '';
+  if (quote === '"' || quote === "'") {
+    const close = text.indexOf(quote, i + 1);
+    if (close < 0) return;
+
+    const value = text.slice(i + 1, close);
+    return {
+      attribute: {
+        ...attribute(name, value, i, close + 1),
+        quote,
+        write: (next) => quoted(next, quote),
+      },
+      end: close + 1,
+    };
+  }
+
+  if (quote === '{') {
+    const close = braceEnd(text, i);
+    if (close < 0) return;
+
+    const value = text.slice(i + 1, close);
+    return {
+      attribute: { ...attribute(name, value, i + 1, close), expr: true },
+      end: close + 1,
+    };
+  }
+}
+
+function skipSpace(text: string, from: number): number {
+  SPACE.lastIndex = from;
+  SPACE.exec(text);
+  return SPACE.lastIndex;
+}
+
+function agrees(
+  parsed: NonNullable<MdNode['attributes']>,
+  found: Attribute[],
+): boolean {
+  return (
     parsed.length === found.length &&
     parsed.every(
       (a, n) =>
         a.type === 'mdxJsxAttribute' &&
         a.name === found[n]?.label &&
         (typeof a.value !== 'string' || a.value === found[n]?.value),
-    );
-  return agrees ? found : undefined;
+    )
+  );
 }
 
 function attribute(
@@ -200,12 +239,14 @@ function quoted(value: string, quote: string): string | undefined {
 function imageSlot(text: string, attribute: Attribute): Slot | undefined {
   const name = attribute.value.trim();
   if (!/^[A-Za-z_]\w*$/.test(name)) return;
+
   const statement = new RegExp(
     `^import\\s+${name}\\s+from\\s+(['"])([^'"\\n]+)\\1;?`,
     'dm',
   ).exec(text);
   const path = statement?.indices?.[2];
   if (!statement || !path) return;
+
   const quote = statement[1] ?? '"';
   return {
     label: attribute.label,
@@ -231,9 +272,11 @@ export function frontmatterForm(text: string): Read {
   const body = match?.indices?.[1];
   if (!match || !body)
     return { ok: false, reason: 'the post has no frontmatter' };
+
   const document = parseDocument(match[1] ?? '');
   if (document.errors.length || !isMap(document.contents))
     return { ok: false, reason: 'its frontmatter does not parse' };
+
   const slots: Slot[] = [];
   for (const { key, value } of document.contents.items) {
     if (!isScalar(key) || !isScalar(value)) continue;
@@ -247,6 +290,7 @@ export function frontmatterForm(text: string): Read {
       write: (next) => yamlScalar(next, style),
     });
   }
+
   return {
     ok: true,
     form: { kind: 'frontmatter', start: 0, end: body[1], slots },
@@ -260,6 +304,7 @@ function yamlScalar(value: string, style?: Scalar.Type): string {
     const back = parseDocument(`x: ${value}`);
     if (!back.errors.length && back.get('x') === value) return value;
   }
+
   if (style === 'QUOTE_SINGLE' && oneLine)
     return `'${value.replaceAll("'", "''")}'`;
   return JSON.stringify(value);
@@ -276,49 +321,82 @@ interface Edit {
 export function fillForm(text: string, form: Form, values: string[]): Filled {
   if (values.length !== form.slots.length)
     return { ok: false, reason: 'the fields changed since you opened them' };
+
   const edits: Edit[] = [];
   for (const [n, slot] of form.slots.entries()) {
     const value = values[n] ?? '';
     if (value === slot.value) continue;
+
     const insert = slot.write(value);
     if (insert == null)
       return {
         ok: false,
         reason: `${slot.label} can not hold both kinds of quote`,
       };
-    if (slot.ident && used(text, slot.ident.name) > 1) {
-      /* Another element uses the old import too, so the image gets its own. */
-      const name = freeName(text, slot.ident.name);
-      edits.push(
-        {
-          from: slot.ident.importEnd,
-          to: slot.ident.importEnd,
-          insert: `\nimport ${name} from ${insert};`,
-        },
-        { from: slot.ident.from, to: slot.ident.to, insert: name },
-      );
-    } else edits.push({ from: slot.from, to: slot.to, insert });
+    edits.push(...slotEdits(text, slot, insert));
   }
   if (!edits.length) return { ok: true, changed: false };
 
+  const next = applyEdits(text, form, edits);
+  if (!readsBack(next, form.kind, values))
+    return { ok: false, reason: 'the new values did not read back' };
+
+  return { ok: true, changed: true, text: next.text };
+}
+
+/* An image whose old import another element still uses gets an import of
+   its own. */
+function slotEdits(text: string, slot: Slot, insert: string): Edit[] {
+  const { ident } = slot;
+  if (!ident || used(text, ident.name) <= 1)
+    return [{ from: slot.from, to: slot.to, insert }];
+
+  const name = freeName(text, ident.name);
+  return [
+    {
+      from: ident.importEnd,
+      to: ident.importEnd,
+      insert: `\nimport ${name} from ${insert};`,
+    },
+    { from: ident.from, to: ident.to, insert: name },
+  ];
+}
+
+/* The edited text, and where the form's range moved to. */
+function applyEdits(
+  text: string,
+  form: Form,
+  edits: Edit[],
+): { text: string; start: number; end: number } {
   let next = text;
   let { start, end } = form;
+
   for (const edit of edits.sort((a, b) => b.from - a.from)) {
     next = next.slice(0, edit.from) + edit.insert + next.slice(edit.to);
+
     const delta = edit.insert.length - (edit.to - edit.from);
     if (edit.to <= start) start += delta;
     if (edit.to <= end) end += delta;
   }
+
+  return { text: next, start, end };
+}
+
+function readsBack(
+  next: { text: string; start: number; end: number },
+  kind: Form['kind'],
+  values: string[],
+): boolean {
   const back =
-    form.kind === 'frontmatter'
-      ? frontmatterForm(next)
-      : componentForm(next, start, end);
-  const reads =
-    back?.ok &&
+    kind === 'frontmatter'
+      ? frontmatterForm(next.text)
+      : componentForm(next.text, next.start, next.end);
+
+  return (
+    !!back?.ok &&
     back.form.slots.length === values.length &&
-    back.form.slots.every((slot, n) => slot.value === values[n]);
-  if (!reads) return { ok: false, reason: 'the new values did not read back' };
-  return { ok: true, changed: true, text: next };
+    back.form.slots.every((slot, n) => slot.value === values[n])
+  );
 }
 
 /* Attribute expressions that are the bare identifier. */

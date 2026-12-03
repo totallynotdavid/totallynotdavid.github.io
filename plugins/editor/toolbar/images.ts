@@ -18,6 +18,7 @@ export function frameOf(media: HTMLElement, element: HTMLElement): HTMLElement {
     each = each.parentElement
   )
     if (getComputedStyle(each).borderTopLeftRadius !== '0px') return each;
+
   return media;
 }
 
@@ -34,35 +35,20 @@ export function replaceInPlace(
     media.closest<HTMLElement>('[data-src]') ?? media,
   );
 
-  const drop = Object.assign(document.createElement('label'), {
-    className: 'post-editor-drop',
-  });
   const chip = Object.assign(document.createElement('span'), {
     className: 'post-editor-controls',
     textContent: 'Drop an image, or click to replace',
   });
-  const file = Object.assign(document.createElement('input'), {
-    type: 'file',
-    accept: 'image/*',
+  const file = fileInput();
+  const drop = Object.assign(document.createElement('label'), {
+    className: 'post-editor-drop',
   });
   drop.append(chip, file);
 
-  const take = async (chosen: File | undefined) => {
-    if (!chosen?.type.startsWith('image/')) return say('Drop an image file.');
+  takeImage(drop, file, async (chosen) => {
     showImage(media, URL.createObjectURL(chosen));
     chip.textContent = `${chosen.name} replaces ${field.value.split('/').at(-1)}`;
     picked(await readUpload(chosen));
-  };
-  file.addEventListener('change', () => void take(file.files?.[0]));
-  drop.addEventListener('dragover', (event) => {
-    event.preventDefault();
-    drop.classList.add('over');
-  });
-  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-  drop.addEventListener('drop', (event) => {
-    event.preventDefault();
-    drop.classList.remove('over');
-    void take(event.dataTransfer?.files[0]);
   });
 
   /* A drop that misses the image would open the file in the tab. */
@@ -70,16 +56,7 @@ export function replaceInPlace(
   document.addEventListener('dragover', missed);
   document.addEventListener('drop', missed);
 
-  const place = () => {
-    const rect = frame.getBoundingClientRect();
-    Object.assign(drop.style, {
-      top: `${rect.top + window.scrollY}px`,
-      left: `${rect.left + window.scrollX}px`,
-      width: `${rect.width}px`,
-      height: `${rect.height}px`,
-      borderRadius: getComputedStyle(frame).borderRadius,
-    });
-  };
+  const place = () => cover(drop, frame);
   document.body.append(drop);
   place();
   window.addEventListener('resize', place);
@@ -93,15 +70,25 @@ export function replaceInPlace(
   };
 }
 
+/* Lays the drop zone over the frame, corners and all. */
+function cover(drop: HTMLElement, frame: HTMLElement): void {
+  const rect = frame.getBoundingClientRect();
+
+  Object.assign(drop.style, {
+    top: `${rect.top + window.scrollY}px`,
+    left: `${rect.left + window.scrollX}px`,
+    width: `${rect.width}px`,
+    height: `${rect.height}px`,
+    borderRadius: getComputedStyle(frame).borderRadius,
+  });
+}
+
 /* A drop on the box or a click in it picks a file, so a component whose
    image the page does not show still takes one. */
 export function imagePicker(
   field: ShownField,
   picked: (upload: Upload) => void,
 ): HTMLElement {
-  const box = Object.assign(document.createElement('div'), {
-    className: 'image',
-  });
   const image = Object.assign(document.createElement('img'), {
     src: field.preview ?? '',
     alt: '',
@@ -109,31 +96,56 @@ export function imagePicker(
   const path = Object.assign(document.createElement('code'), {
     textContent: field.value,
   });
-  const file = Object.assign(document.createElement('input'), {
-    type: 'file',
-    accept: 'image/*',
-  });
   const pick = Object.assign(document.createElement('span'), {
     className: 'pick',
     textContent: 'Replace…',
   });
+  const file = fileInput();
+  const box = Object.assign(document.createElement('div'), {
+    className: 'image',
+  });
 
-  const take = async (chosen: File | undefined) => {
-    if (!chosen?.type.startsWith('image/')) return say('Drop an image file.');
+  takeImage(box, file, async (chosen) => {
     image.src = URL.createObjectURL(chosen);
     path.textContent = `${chosen.name} (replaces ${field.value})`;
     picked(await readUpload(chosen));
-  };
-  file.addEventListener('change', () => void take(file.files?.[0]));
-  box.addEventListener('dragover', (event) => event.preventDefault());
-  box.addEventListener('drop', (event) => {
-    event.preventDefault();
-    void take(event.dataTransfer?.files[0]);
   });
 
   /* The label around the box opens the file dialog on a click. */
   box.append(image, path, pick, file);
   return box;
+}
+
+function fileInput(): HTMLInputElement {
+  return Object.assign(document.createElement('input'), {
+    type: 'file',
+    accept: 'image/*',
+  });
+}
+
+/* Hands `take` the image picked in `input` or dropped on `zone`. */
+function takeImage(
+  zone: HTMLElement,
+  input: HTMLInputElement,
+  take: (image: File) => Promise<void>,
+): void {
+  const pick = (chosen: File | undefined) => {
+    if (!chosen?.type.startsWith('image/')) return say('Drop an image file.');
+    void take(chosen);
+  };
+
+  input.addEventListener('change', () => pick(input.files?.[0]));
+
+  zone.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    zone.classList.add('over');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    zone.classList.remove('over');
+    pick(event.dataTransfer?.files[0]);
+  });
 }
 
 /* Shows a local file in place of the image. The page's other sizes would
@@ -150,6 +162,7 @@ function showImage(media: HTMLElement, url: string): void {
 function readUpload(file: File): Promise<Upload> {
   return new Promise((done, fail) => {
     const reader = new FileReader();
+
     reader.addEventListener('load', () =>
       done({
         name: file.name,
@@ -157,6 +170,7 @@ function readUpload(file: File): Promise<Upload> {
       }),
     );
     reader.addEventListener('error', () => fail(reader.error));
+
     reader.readAsDataURL(file);
   });
 }

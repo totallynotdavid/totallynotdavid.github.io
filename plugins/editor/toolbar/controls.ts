@@ -43,6 +43,7 @@ function addLanguage(bar: HTMLElement, editor: Editor): void {
     htmlFor: input.id,
     textContent: 'language',
   });
+  bar.append(label, input);
 
   input.addEventListener('input', () =>
     editor.commands.command(({ tr }) => {
@@ -50,29 +51,30 @@ function addLanguage(bar: HTMLElement, editor: Editor): void {
       return true;
     }),
   );
-
-  bar.append(label, input);
 }
 
 function addTableButtons(bar: HTMLElement, editor: Editor): void {
-  const button = (label: string, run: () => void) => {
-    const element = Object.assign(document.createElement('button'), {
-      type: 'button',
-      textContent: label,
-    });
-    element.addEventListener('click', run);
-    bar.append(element);
-    return element;
-  };
-
-  for (const [label, run] of TABLE_ACTIONS) button(label, () => run(editor));
+  for (const [label, run] of TABLE_ACTIONS)
+    bar.append(button(label, () => run(editor)));
 
   const align = button('', () => cycleAlign(editor));
+  bar.append(align);
+
   const show = () => {
     align.textContent = `align ${column(editor)?.align ?? 'none'}`;
   };
   editor.on('transaction', show);
   show();
+}
+
+function button(label: string, run: () => void): HTMLButtonElement {
+  const element = Object.assign(document.createElement('button'), {
+    type: 'button',
+    textContent: label,
+  });
+
+  element.addEventListener('click', run);
+  return element;
 }
 
 /* The header cell of the column that holds the selection, and its alignment.
@@ -97,6 +99,7 @@ function cycleAlign(editor: Editor): void {
   if (!found) return;
 
   const next = ALIGNS[(ALIGNS.indexOf(found.align) + 1) % ALIGNS.length];
+
   editor
     .chain()
     .focus()

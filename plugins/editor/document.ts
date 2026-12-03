@@ -70,166 +70,221 @@ export interface Block {
 
 export type Found = { ok: true; block: Block } | { ok: false; reason: string };
 
+/** The text a node's positions point into, and how a slice of it loses the
+    container prefix on its later lines. */
+interface Origin {
+  file: string;
+  unprefix: (source: string) => string;
+}
+
+/** A block's place on its lines. */
+interface Span extends Origin {
+  from: number;
+  to: number;
+  /** The text between the start of the line and the block. */
+  lead: string;
+  raw: string;
+  prefix: string;
+}
+
 const PARSE = {
   position: true,
   features: { gfm: true, smartPunctuation: false },
 } as const;
 const WIDTH = 80;
+const OPENED = ['paragraph', 'heading', 'code', 'table'];
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const LINE_START_SYNTAX = /^(?:[-*+>]|#+|\d+[.)]|=+)$/;
 const GLUE = '\u0000';
 
 export function findBlock(file: string, start: number, end: number): Found {
   const root = parse(file);
-  const path = locate(root, start, end);
-  if (!path) return locked('the page is older than the file; reload it');
-  let target = path.at(-1) as MdNode;
-  if (target.type === 'listItem' || target.type === 'footnoteDefinition') {
-    const first = target.children?.[0];
-    if (first?.type !== 'paragraph')
-      return locked(`it starts with a ${first?.type ?? 'blank line'}`);
-    path.push(first);
-    target = first;
-  }
-  if (!['paragraph', 'heading', 'code', 'table'].includes(target.type))
+  const located = locate(root, start, end);
+  if (!located) return locked('the page is older than the file; reload it');
+
+  const path = openPath(located);
+  if (typeof path === 'string') return locked(path);
+
+  const target = path.at(-1) as MdNode;
+  if (!OPENED.includes(target.type))
     return locked(`the editor does not open a ${target.type}`);
 
-  const from = offset(target, 'start');
-  const to = offset(target, 'end');
-  const lineStart = file.lastIndexOf('\n', from - 1) + 1;
-  const lead = file.slice(lineStart, from);
-  const raw = file.slice(from, to);
-  const next = raw.indexOf('\n');
-  /* A paragraph's later lines may sit lazily under a quote or list; a code
-     block's or table's lines all carry the container's prefix. */
-  const textual = target.type === 'paragraph' || target.type === 'heading';
-  const prefix =
-    next < 0 || !textual
-      ? lead.replace(/[^>]/g, ' ')
-      : (/^[ \t>]*/.exec(raw.slice(next + 1))?.[0] ?? '');
-  const unprefix = (source: string) =>
-    source
-      .split('\n')
-      .map((line, i) =>
-        i === 0
-          ? line
-          : line.startsWith(prefix)
-            ? line.slice(prefix.length)
-            : line.trimStart(),
-      )
-      .join('\n');
-
+  const span = spanOf(file, target);
   let node: JNode;
   try {
-    node = blockNode(target, file, unprefix);
+    node = blockNode(target, span);
   } catch (error) {
     return locked((error as Error).message);
   }
 
-  const parent = path.at(-2);
-  const list = path.at(-3);
-  const tight = parent?.type === 'listItem' && list?.spread === false;
-  const marker = /^(.*?)((?:[-*+]|\d+[.)]) +)$/.exec(lead);
   return {
     ok: true,
     block: {
-      start: from,
-      end: to,
+      start: span.from,
+      end: span.to,
       doc: { type: 'doc', content: [node] },
-      prefix,
-      width: textual ? layoutWidth(node, lead, raw, prefix) : WIDTH,
-      item:
-        tight && marker ? { indent: marker[1], marker: marker[2] } : undefined,
-      noSplit:
-        tight && (parent?.children?.length ?? 0) > 1
-          ? 'a list item with a nested block can not be split'
-          : undefined,
+      prefix: span.prefix,
+      width: isTextual(target) ? layoutWidth(node, span) : WIDTH,
+      ...listItem(path, span.lead),
       table:
         target.type === 'table'
-          ? tableLayout(unprefix(raw), target.align ?? [])
+          ? tableLayout(span.unprefix(span.raw), target.align ?? [])
           : undefined,
       definitions: definitions(root),
     },
   };
 }
 
-/* An mdast block to the editor's node. `file` is the text the positions
-   point into. */
-function blockNode(
-  node: MdNode,
-  file: string,
-  unprefix: (source: string) => string,
-): JNode {
-  const cells = (row: MdNode) => row.children ?? [];
+/* A list item or footnote opens at its first paragraph. The reason when it
+   can not. */
+function openPath(path: MdNode[]): MdNode[] | string {
+  const last = path.at(-1) as MdNode;
+  if (last.type !== 'listItem' && last.type !== 'footnoteDefinition')
+    return path;
+
+  const first = last.children?.[0];
+  if (first?.type !== 'paragraph')
+    return `it starts with a ${first?.type ?? 'blank line'}`;
+
+  return [...path, first];
+}
+
+function isTextual(node: MdNode): boolean {
+  return node.type === 'paragraph' || node.type === 'heading';
+}
+
+function spanOf(file: string, target: MdNode): Span {
+  const from = offset(target, 'start');
+  const to = offset(target, 'end');
+  const lead = file.slice(file.lastIndexOf('\n', from - 1) + 1, from);
+  const raw = file.slice(from, to);
+  const prefix = linePrefix(lead, raw, isTextual(target));
+
+  return {
+    file,
+    from,
+    to,
+    lead,
+    raw,
+    prefix,
+    unprefix: (source) => unprefix(source, prefix),
+  };
+}
+
+/* A paragraph's later lines may sit lazily under a quote or list; a code
+   block's or table's lines all carry the container's prefix. */
+function linePrefix(lead: string, raw: string, textual: boolean): string {
+  const next = raw.indexOf('\n');
+  if (next < 0 || !textual) return lead.replace(/[^>]/g, ' ');
+
+  return /^[ \t>]*/.exec(raw.slice(next + 1))?.[0] ?? '';
+}
+
+function unprefix(source: string, prefix: string): string {
+  return source
+    .split('\n')
+    .map((line, i) => {
+      if (i === 0) return line;
+      return line.startsWith(prefix)
+        ? line.slice(prefix.length)
+        : line.trimStart();
+    })
+    .join('\n');
+}
+
+/* A paragraph that opens a tight list item writes a new paragraph as a new
+   item, unless the item holds a nested block. */
+function listItem(
+  path: MdNode[],
+  lead: string,
+): Pick<Block, 'item' | 'noSplit'> {
+  const parent = path.at(-2);
+  const list = path.at(-3);
+  if (parent?.type !== 'listItem' || list?.spread !== false) return {};
+
+  const marker = /^(.*?)((?:[-*+]|\d+[.)]) +)$/.exec(lead);
+  return {
+    item: marker ? { indent: marker[1], marker: marker[2] } : undefined,
+    noSplit:
+      (parent.children?.length ?? 0) > 1
+        ? 'a list item with a nested block can not be split'
+        : undefined,
+  };
+}
+
+/* An mdast block to the editor's node. */
+function blockNode(node: MdNode, origin: Origin): JNode {
   switch (node.type) {
     case 'heading':
       return {
         type: 'heading',
         attrs: { level: node.depth },
-        content: inline(node.children ?? [], file, unprefix),
+        content: inline(node.children ?? [], origin),
       };
     case 'paragraph':
       return {
         type: 'paragraph',
-        content: inline(node.children ?? [], file, unprefix),
+        content: inline(node.children ?? [], origin),
       };
-    case 'code': {
-      const lines = unprefix(
-        file.slice(offset(node, 'start'), offset(node, 'end')),
-      ).split('\n');
-      const open = lines[0] ?? '';
-      const run = FENCE.exec(open)?.[1];
-      if (!run) throw new Error('it is an indented code block');
-      const last = lines.at(-1) ?? '';
-      const closed =
-        lines.length > 1 &&
-        new RegExp(`^ {0,3}\\${run[0]}{${run.length},}[ \\t]*$`).test(last);
-      return {
-        type: 'codeBlock',
-        attrs: {
-          language: node.lang ?? null,
-          open,
-          close: closed ? last : null,
-        },
-        content: node.value ? [{ type: 'text', text: node.value }] : [],
-      };
-    }
+    case 'code':
+      return codeNode(node, origin);
     case 'thematicBreak':
       return { type: 'horizontalRule' };
-    case 'table': {
-      const rows = node.children ?? [];
-      const columns = cells(rows[0] ?? { type: 'tableRow' }).length;
-      return {
-        type: 'table',
-        content: rows.map((row, r) => ({
-          type: 'tableRow',
-          content: Array.from({ length: columns }, (_, c) => {
-            const cell = cells(row)[c];
-            const content = cell
-              ? inline(cell.children ?? [], file, unprefix)
-              : [];
-            return {
-              type: r === 0 ? 'tableHeader' : 'tableCell',
-              attrs: { align: node.align?.[c] ?? null },
-              content: [
-                content.length
-                  ? { type: 'paragraph', content }
-                  : { type: 'paragraph' },
-              ],
-            };
-          }),
-        })),
-      };
-    }
+    case 'table':
+      return tableNode(node, origin);
     default:
       throw new Error(`the editor does not open a ${node.type}`);
   }
 }
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+function codeNode(node: MdNode, origin: Origin): JNode {
+  const lines = sourceOf(node, origin).split('\n');
+  const open = lines[0] ?? '';
+  const run = FENCE.exec(open)?.[1];
+  if (!run) throw new Error('it is an indented code block');
+
+  const last = lines.at(-1) ?? '';
+  const closed =
+    lines.length > 1 &&
+    new RegExp(`^ {0,3}\\${run[0]}{${run.length},}[ \\t]*$`).test(last);
+
+  return {
+    type: 'codeBlock',
+    attrs: { language: node.lang ?? null, open, close: closed ? last : null },
+    content: node.value ? [{ type: 'text', text: node.value }] : [],
+  };
+}
+
+/* Every row gets as many cells as the header. */
+function tableNode(node: MdNode, origin: Origin): JNode {
+  const rows = node.children ?? [];
+  const columns = rows[0]?.children?.length ?? 0;
+
+  return {
+    type: 'table',
+    content: rows.map((row, r) => ({
+      type: 'tableRow',
+      content: Array.from({ length: columns }, (_, c) => {
+        const cell = row.children?.[c];
+        const content = cell ? inline(cell.children ?? [], origin) : [];
+        return {
+          type: r === 0 ? 'tableHeader' : 'tableCell',
+          attrs: { align: node.align?.[c] ?? null },
+          content: [
+            content.length
+              ? { type: 'paragraph', content }
+              : { type: 'paragraph' },
+          ],
+        };
+      }),
+    })),
+  };
+}
 
 function tableLayout(raw: string, align: (Align | null)[]): TableLayout {
   const lines = raw.split('\n');
   const widths = new Set(lines.map(width));
+
   return {
     padded: widths.size === 1,
     edges: lines[0]?.trimStart().startsWith('|') ?? true,
@@ -244,6 +299,7 @@ function width(text: string): number {
 
 function definitions(root: MdNode): string {
   const stubs: string[] = [];
+
   const walk = (node: MdNode) => {
     if (node.type === 'definition') stubs.push(`[${node.label}]: #`);
     else if (node.type === 'footnoteDefinition')
@@ -251,134 +307,122 @@ function definitions(root: MdNode): string {
     node.children?.forEach(walk);
   };
   walk(root);
+
   return stubs.join('\n\n');
 }
 
 /* A block written on one line that overflows stays on one line. Otherwise
    the posts are wrapped by hand, at 80 columns or wider, so the block keeps
    the first width whose wrap gives back its lines; 80 when none does. */
-function layoutWidth(
-  node: JNode,
-  lead: string,
-  raw: string,
-  prefix: string,
-): number {
+function layoutWidth(node: JNode, span: Span): number {
+  const { lead, raw, prefix } = span;
   if (node.type === 'heading') return 0;
   if (!raw.includes('\n') && lead.length + raw.length > WIDTH) return 0;
+
   for (let width = WIDTH; width <= 2 * WIDTH; width++) {
     const text = markdown(node, width - prefix.length);
     if (text?.replaceAll('\n', `\n${prefix}`) === raw) return width;
   }
+
   return WIDTH;
 }
 
-/* Inline mdast to ProseMirror nodes. Soft line breaks become spaces; the
-   serializer wraps the text again. */
-function inline(
-  nodes: MdNode[],
-  file: string,
-  unprefix: (source: string) => string,
-  marks: JMark[] = [],
-): JNode[] {
-  const out: JNode[] = [];
-  const source = (node: MdNode) =>
-    unprefix(file.slice(offset(node, 'start'), offset(node, 'end')));
-  const atom = (node: MdNode, label: string, kind = node.type) =>
-    out.push(
-      withMarks(
-        { type: 'source', attrs: { source: source(node), kind, label } },
-        marks,
-      ),
-    );
-  const wrap = (node: MdNode, mark: JMark) => {
-    const children = node.children ?? [];
-    out.push(...inline(children, file, unprefix, [...marks, mark]));
-  };
-  const tags = (node: MdNode) => {
-    const children = node.children ?? [];
-    const first = offset(children[0] as MdNode, 'start');
-    const last = offset(children.at(-1) as MdNode, 'end');
-    return {
-      open: unprefix(file.slice(offset(node, 'start'), first)),
-      close: unprefix(file.slice(last, offset(node, 'end'))),
-    };
-  };
+/* Inline mdast to ProseMirror nodes. */
+function inline(nodes: MdNode[], origin: Origin, marks: JMark[] = []): JNode[] {
+  return nodes.flatMap((node) => inlineNode(node, origin, marks));
+}
 
-  for (const node of nodes) {
-    const start = offset(node, 'start');
-    const empty = !node.children?.length;
-    switch (node.type) {
-      case 'text':
-        out.push(
-          withMarks(
-            { type: 'text', text: (node.value ?? '').replace(/\n/g, ' ') },
-            marks,
-          ),
-        );
-        break;
-      case 'emphasis':
-        wrap(node, { type: 'italic', attrs: { delim: file[start] } });
-        break;
-      case 'strong':
-        wrap(node, {
-          type: 'bold',
-          attrs: { delim: file.slice(start, start + 2) },
-        });
-        break;
-      case 'delete':
-        wrap(node, {
-          type: 'strike',
-          attrs: { delim: /^~+/.exec(file.slice(start))?.[0] },
-        });
-        break;
-      case 'inlineCode':
-        out.push(
-          withMarks({ type: 'text', text: node.value }, [
-            ...marks,
-            { type: 'code' },
-          ]),
-        );
-        break;
-      case 'break':
-        out.push({
-          type: 'hardBreak',
-          attrs: { source: source(node).replace(/\n$/, '') },
-        });
-        break;
-      case 'link':
-      case 'linkReference':
-        if (empty || file[start] !== '[') atom(node, source(node), 'link');
-        else
-          wrap(node, {
-            type: 'link',
-            attrs: {
-              href: node.url ?? `#${node.identifier}`,
-              close: tags(node).close,
-            },
-          });
-        break;
-      case 'mdxJsxTextElement':
-        if (empty || !node.name) atom(node, source(node), 'jsx');
-        else
-          wrap(node, {
-            type: 'jsx',
-            attrs: { name: node.name, ...tags(node) },
-          });
-        break;
-      case 'footnoteReference':
-        atom(node, node.identifier ?? '');
-        break;
-      case 'image':
-        atom(node, node.alt || 'image');
-        break;
-      case 'mdxTextExpression':
-        atom(node, source(node));
-        break;
-      default:
-        throw new Error(`it holds a ${node.type} the editor does not handle`);
+/* Soft line breaks become spaces; the serializer wraps the text again. A
+   link or component the editor can not wrap text in becomes an atom. */
+function inlineNode(node: MdNode, origin: Origin, marks: JMark[]): JNode[] {
+  const { file } = origin;
+  const start = offset(node, 'start');
+  const empty = !node.children?.length;
+
+  const wrap = (mark: JMark) =>
+    inline(node.children ?? [], origin, [...marks, mark]);
+  const atom = (label: string, kind = node.type) => [
+    withMarks(
+      {
+        type: 'source',
+        attrs: { source: sourceOf(node, origin), kind, label },
+      },
+      marks,
+    ),
+  ];
+
+  switch (node.type) {
+    case 'text': {
+      const text = (node.value ?? '').replace(/\n/g, ' ');
+      return [withMarks({ type: 'text', text }, marks)];
     }
+    case 'emphasis':
+      return wrap({ type: 'italic', attrs: { delim: file[start] } });
+    case 'strong':
+      return wrap({
+        type: 'bold',
+        attrs: { delim: file.slice(start, start + 2) },
+      });
+    case 'delete':
+      return wrap({
+        type: 'strike',
+        attrs: { delim: /^~+/.exec(file.slice(start))?.[0] },
+      });
+    case 'inlineCode':
+      return [
+        withMarks({ type: 'text', text: node.value }, [
+          ...marks,
+          { type: 'code' },
+        ]),
+      ];
+    case 'break': {
+      const source = sourceOf(node, origin).replace(/\n$/, '');
+      return [{ type: 'hardBreak', attrs: { source } }];
+    }
+    case 'link':
+    case 'linkReference': {
+      if (empty || file[start] !== '[')
+        return atom(sourceOf(node, origin), 'link');
+
+      const href = node.url ?? `#${node.identifier}`;
+      return wrap({
+        type: 'link',
+        attrs: { href, close: tags(node, origin).close },
+      });
+    }
+    case 'mdxJsxTextElement':
+      if (empty || !node.name) return atom(sourceOf(node, origin), 'jsx');
+      return wrap({
+        type: 'jsx',
+        attrs: { name: node.name, ...tags(node, origin) },
+      });
+    case 'footnoteReference':
+      return atom(node.identifier ?? '');
+    case 'image':
+      return atom(node.alt || 'image');
+    case 'mdxTextExpression':
+      return atom(sourceOf(node, origin));
+    default:
+      throw new Error(`it holds a ${node.type} the editor does not handle`);
   }
-  return out;
+}
+
+function sourceOf(node: MdNode, origin: Origin): string {
+  const { file, unprefix } = origin;
+  return unprefix(file.slice(offset(node, 'start'), offset(node, 'end')));
+}
+
+/* The text around a node's children: its opening and closing tags. */
+function tags(node: MdNode, origin: Origin): { open: string; close: string } {
+  const { file, unprefix } = origin;
+  const children = node.children ?? [];
+  const first = offset(children[0] as MdNode, 'start');
+  const last = offset(children.at(-1) as MdNode, 'end');
+
+  return {
+    open: unprefix(file.slice(offset(node, 'start'), first)),
+    close: unprefix(file.slice(last, offset(node, 'end'))),
+  };
 }
 
 function withMarks(node: JNode, marks: JMark[]): JNode {
@@ -404,19 +448,14 @@ export function writeBlock(
     const name = `${NAMES[node.type] ?? node.type} ${index + 1}`;
     if (index > 0 && block.item && node.type !== 'paragraph')
       return locked(`${name} can not be written as a list item`);
-    const text = STYLES.map((style) => write(node, block, style)).find(
-      (text) => text !== undefined && readsAs(text, node, block.definitions),
-    );
+
+    const text = readableText(node, block);
     if (text === undefined)
       return locked(`${name} would not read back the same`);
-    const body = indent(text, block.prefix);
-    if (index === 0) parts.push(body);
-    else if (block.item)
-      parts.push(
-        `\n${block.item.indent}${nextMarker(block.item.marker, index)}${body}`,
-      );
-    else parts.push(`\n${block.prefix.trimEnd()}\n${block.prefix}${body}`);
+
+    parts.push(separator(block, index) + indent(text, block.prefix));
   }
+
   return { ok: true, text: parts.join('') };
 }
 
@@ -427,6 +466,27 @@ const NAMES: Record<string, string> = {
   table: 'the table',
   horizontalRule: 'divider',
 };
+
+/* The node in the first style that reads back as the node. */
+function readableText(node: JNode, block: Block): string | undefined {
+  for (const style of STYLES) {
+    const text = write(node, block, style);
+    if (text !== undefined && readsAs(text, node, block.definitions))
+      return text;
+  }
+}
+
+/* What goes before a block of a save: nothing before the first, the next
+   marker in a tight list, else a blank line. */
+function separator(block: Block, index: number): string {
+  if (index === 0) return '';
+  if (block.item) {
+    const { indent, marker } = block.item;
+    return `\n${indent}${nextMarker(marker, index)}`;
+  }
+
+  return `\n${block.prefix.trimEnd()}\n${block.prefix}`;
+}
 
 function write(node: JNode, block: Block, style: Style): string | undefined {
   switch (node.type) {
@@ -449,92 +509,160 @@ function write(node: JNode, block: Block, style: Style): string | undefined {
 function indent(text: string, prefix: string): string {
   return text
     .split('\n')
-    .map((line, i) =>
-      i === 0 ? line : line ? prefix + line : prefix.trimEnd(),
-    )
+    .map((line, i) => {
+      if (i === 0) return line;
+      return line ? prefix + line : prefix.trimEnd();
+    })
     .join('\n');
 }
 
-/* The opening line is kept as written, info string and all. Its fence grows
-   past the longest run of the same character that opens a line of the code,
-   so the code can not close it early. */
+/* The opening line is kept as written, info string and all. */
 function fenced(node: JNode): string {
   const code = (node.content ?? []).map((n) => n.text ?? '').join('');
   const language = (node.attrs?.language as string | null) ?? '';
   const source = (node.attrs?.open as string | null) ?? '```';
   const run = FENCE.exec(source)?.[1] ?? '```';
+
   /* The info string's first word is the language; the rest (a title, say)
      stays only while the language does. */
   const info = source.slice(source.indexOf(run) + run.length).trim();
   const open = info.split(/\s/)[0] === language ? source : `${run}${language}`;
-  const char = run[0] as '`' | '~';
-  const inner = code
-    .split('\n')
-    .map((line) => (char === '`' ? /^ {0,3}(`+)/ : /^ {0,3}(~+)/).exec(line))
-    .map((match) => match?.[1]?.length ?? 0);
-  const fence = char.repeat(Math.max(run.length, ...inner.map((n) => n + 1)));
   const close = (node.attrs?.close as string | null) || run;
+
+  const fence = fenceFor(code, run);
   const grow = (line: string) => line.replace(/[`~]+/, fence);
   return [grow(open), ...(code ? [code] : []), grow(close)].join('\n');
 }
 
-/* One line per row. A cell can hold no hard break, and its pipes are
-   escaped, code spans included: GFM splits the row before it reads code. */
+/* The fence grows past the longest run of its character that opens a line of
+   the code, so the code can not close it early. */
+function fenceFor(code: string, run: string): string {
+  const char = run[0] as '`' | '~';
+  const opens = char === '`' ? /^ {0,3}(`+)/ : /^ {0,3}(~+)/;
+  const inner = code
+    .split('\n')
+    .map((line) => (opens.exec(line)?.[1]?.length ?? 0) + 1);
+
+  return char.repeat(Math.max(run.length, ...inner));
+}
+
+/** A table's columns as a save writes them. */
+interface Grid {
+  columns: number;
+  widths: number[];
+  align: (Align | null)[];
+  padded: boolean;
+  edges: boolean;
+}
+
+/* One line per row. The delimiter row stays as written while the table is
+   not padded and its alignment is unchanged. */
 function table(
   node: JNode,
   layout: TableLayout | undefined,
   style: Style,
 ): string | undefined {
+  const rows = tableRows(node, style);
+  if (!rows) return undefined;
+
+  const grid = gridOf(node, rows, layout);
+  const keep =
+    layout &&
+    !grid.padded &&
+    JSON.stringify(layout.align) === JSON.stringify(grid.align);
+  const delimiter = keep
+    ? layout.delimiter
+    : tableLine(
+        grid,
+        Array.from({ length: grid.columns }, (_, c) => dashes(grid, c)),
+      );
+
+  const [head = [], ...body] = rows;
+  return [
+    tableLine(grid, head),
+    delimiter,
+    ...body.map((cells) => tableLine(grid, cells)),
+  ].join('\n');
+}
+
+function tableRows(node: JNode, style: Style): string[][] | undefined {
   const rows: string[][] = [];
+
   for (const row of node.content ?? []) {
     const cells: string[] = [];
     for (const cell of row.content ?? []) {
-      const { colspan = 1, rowspan = 1 } = cell.attrs ?? {};
-      if (colspan !== 1 || rowspan !== 1) return undefined;
-      const content = cell.content?.[0]?.content ?? [];
-      const segments = serialize(expelSpaces(content), style);
-      if (segments.length > 1) return undefined;
-      cells.push(escapePipes(unglue(segments[0]?.text ?? '')));
+      const text = cellText(cell, style);
+      if (text === undefined) return undefined;
+      cells.push(text);
     }
     rows.push(cells);
   }
+
+  return rows;
+}
+
+/* A cell can be neither merged nor hold a hard break, and its pipes are
+   escaped, code spans included: GFM splits the row before it reads code. */
+function cellText(cell: JNode, style: Style): string | undefined {
+  const { colspan = 1, rowspan = 1 } = cell.attrs ?? {};
+  if (colspan !== 1 || rowspan !== 1) return undefined;
+
+  const content = cell.content?.[0]?.content ?? [];
+  const segments = serialize(expelSpaces(content), style);
+  if (segments.length > 1) return undefined;
+
+  return escapePipes(unglue(segments[0]?.text ?? ''));
+}
+
+function gridOf(
+  node: JNode,
+  rows: string[][],
+  layout: TableLayout | undefined,
+): Grid {
   const columns = Math.max(0, ...rows.map((cells) => cells.length));
-  const align = columnAlign(node, columns);
   const padded = layout?.padded ?? true;
-  const edges = layout?.edges ?? true;
   const widths = Array.from({ length: columns }, (_, c) =>
     padded ? Math.max(3, ...rows.map((cells) => width(cells[c] ?? ''))) : 3,
   );
-  const pad = (text: string, c: number) => {
-    const gap = (widths[c] ?? 0) - width(text);
-    if (!padded || gap <= 0) return text;
-    if (align[c] === 'right') return ' '.repeat(gap) + text;
-    if (align[c] === 'center') {
-      const left = Math.floor(gap / 2);
-      return ' '.repeat(left) + text + ' '.repeat(gap - left);
-    }
-    return text + ' '.repeat(gap);
+
+  return {
+    columns,
+    widths,
+    align: columnAlign(node, columns),
+    padded,
+    edges: layout?.edges ?? true,
   };
-  const line = (cells: string[]) => {
-    const padded = Array.from({ length: columns }, (_, c) =>
-      pad(cells[c] ?? '', c),
-    );
-    return edges ? `| ${padded.join(' | ')} |` : padded.join(' | ').trimEnd();
-  };
-  const dashes = (c: number) => {
-    const n = widths[c] ?? 3;
-    if (align[c] === 'left') return `:${'-'.repeat(n - 1)}`;
-    if (align[c] === 'right') return `${'-'.repeat(n - 1)}:`;
-    if (align[c] === 'center') return `:${'-'.repeat(n - 2)}:`;
-    return '-'.repeat(n);
-  };
-  const keep =
-    layout && !padded && JSON.stringify(layout.align) === JSON.stringify(align);
-  const delimiter = keep
-    ? layout.delimiter
-    : line(Array.from({ length: columns }, (_, c) => dashes(c)));
-  const [head = [], ...body] = rows;
-  return [line(head), delimiter, ...body.map(line)].join('\n');
+}
+
+function tableLine(grid: Grid, cells: string[]): string {
+  const padded = Array.from({ length: grid.columns }, (_, c) =>
+    pad(grid, cells[c] ?? '', c),
+  );
+
+  return grid.edges
+    ? `| ${padded.join(' | ')} |`
+    : padded.join(' | ').trimEnd();
+}
+
+function pad(grid: Grid, text: string, c: number): string {
+  const gap = (grid.widths[c] ?? 0) - width(text);
+  if (!grid.padded || gap <= 0) return text;
+
+  if (grid.align[c] === 'right') return ' '.repeat(gap) + text;
+  if (grid.align[c] === 'center') {
+    const left = Math.floor(gap / 2);
+    return ' '.repeat(left) + text + ' '.repeat(gap - left);
+  }
+
+  return text + ' '.repeat(gap);
+}
+
+function dashes(grid: Grid, c: number): string {
+  const n = grid.widths[c] ?? 3;
+  if (grid.align[c] === 'left') return `:${'-'.repeat(n - 1)}`;
+  if (grid.align[c] === 'right') return `${'-'.repeat(n - 1)}:`;
+  if (grid.align[c] === 'center') return `:${'-'.repeat(n - 2)}:`;
+  return '-'.repeat(n);
 }
 
 /* A column's alignment is the first one set in it. The toolbar sets a whole
@@ -567,6 +695,7 @@ interface Style {
   tier: 1 | 2;
   italic: '_' | '*';
 }
+
 const STYLES: Style[] = [
   { tier: 1, italic: '_' },
   { tier: 1, italic: '*' },
@@ -584,11 +713,14 @@ export function markdown(
   const segments = serialize(expelSpaces(node.content ?? []), style).map(
     ({ text, brk }) => ({ text: escapeLineStart(text), brk }),
   );
+
   if (node.type === 'heading') {
     if (segments.length > 1) return undefined;
+
     const level = Number(node.attrs?.level ?? 2);
     return `${'#'.repeat(level)} ${unglue(segments[0]?.text ?? '')}`;
   }
+
   return segments.map(({ text, brk }) => wrap(text, width) + brk).join('\n');
 }
 
@@ -606,48 +738,71 @@ function serialize(nodes: JNode[], style: Style): Segment[] {
   const segments: Segment[] = [];
   const stack: JMark[] = [];
   let out = '';
-  const close = (keep: number) => {
-    while (stack.length > keep)
-      out += closer(stack.pop() as JMark, style.italic);
-  };
 
   for (const [index, node] of nodes.entries()) {
     const marks = (node.marks ?? []).filter((mark) => mark.type !== 'code');
-    let keep = 0;
-    while (
-      keep < stack.length &&
-      marks.some((m) => same(m, stack[keep] as JMark))
-    )
-      keep++;
-    close(keep);
-    const extent = (mark: JMark) => {
-      let n = index;
-      while (nodes[n]?.marks?.some((m) => same(m, mark))) n++;
-      return n;
-    };
-    const opening = marks
-      .filter((mark) => !stack.some((m) => same(m, mark)))
-      .sort((a, b) => extent(b) - extent(a));
-    for (const mark of opening) {
-      out += glue(opener(mark, style.italic));
-      stack.push(mark);
-    }
+    const closed = stack.splice(sharedDepth(stack, marks)).reverse();
+    out += closed.map((mark) => closer(mark, style.italic)).join('');
+
+    const opened = opening(nodes, index, marks, stack);
+    out += opened.map((mark) => glue(opener(mark, style.italic))).join('');
+    stack.push(...opened);
 
     if (node.type === 'hardBreak') {
       segments.push({ text: out, brk: String(node.attrs?.source ?? '\\') });
       out = '';
-    } else if (node.type === 'source') {
-      out += glue(String(node.attrs?.source ?? ''));
-    } else if (node.marks?.some((mark) => mark.type === 'code')) {
-      out += glue(code(node.text ?? ''));
     } else {
-      const text = escapeText(node.text ?? '', style.tier);
-      out += stack.some((mark) => mark.type === 'link') ? glue(text) : text;
+      out += leafText(node, stack, style);
     }
   }
-  close(0);
+
+  out += stack
+    .reverse()
+    .map((mark) => closer(mark, style.italic))
+    .join('');
   segments.push({ text: out, brk: '' });
+
   return segments.map(({ text, brk }) => ({ text: text.trim(), brk }));
+}
+
+/* How many marks at the bottom of the stack the node keeps. */
+function sharedDepth(stack: JMark[], marks: JMark[]): number {
+  let keep = 0;
+  while (
+    keep < stack.length &&
+    marks.some((mark) => same(mark, stack[keep] as JMark))
+  )
+    keep++;
+  return keep;
+}
+
+/* The node's marks that are not open yet, the one that runs furthest
+   first. */
+function opening(
+  nodes: JNode[],
+  index: number,
+  marks: JMark[],
+  stack: JMark[],
+): JMark[] {
+  const extent = (mark: JMark) => {
+    let n = index;
+    while (nodes[n]?.marks?.some((m) => same(m, mark))) n++;
+    return n;
+  };
+
+  return marks
+    .filter((mark) => !stack.some((m) => same(m, mark)))
+    .sort((a, b) => extent(b) - extent(a));
+}
+
+/* Text inside a link is glued, so a wrap never breaks the link. */
+function leafText(node: JNode, stack: JMark[], style: Style): string {
+  if (node.type === 'source') return glue(String(node.attrs?.source ?? ''));
+  if (node.marks?.some((mark) => mark.type === 'code'))
+    return glue(code(node.text ?? ''));
+
+  const text = escapeText(node.text ?? '', style.tier);
+  return stack.some((mark) => mark.type === 'link') ? glue(text) : text;
 }
 
 const EMPHASIS = new Set(['code', 'bold', 'italic', 'strike']);
@@ -656,30 +811,27 @@ const EMPHASIS = new Set(['code', 'bold', 'italic', 'strike']);
    is plain text. Spaces at the edge of a marked run move out of the marks
    the neighbouring node does not share. Code keeps its spaces. */
 function expelSpaces(nodes: JNode[]): JNode[] {
+  return nodes.flatMap((node, index) =>
+    expel(node, nodes[index - 1], nodes[index + 1]),
+  );
+}
+
+function expel(node: JNode, before?: JNode, after?: JNode): JNode[] {
+  const marks = node.marks ?? [];
+  if (node.type !== 'text' || marks.some((m) => m.type === 'code'))
+    return [node];
+
+  const text = node.text ?? '';
+  const lead = /^\s*/.exec(text)?.[0] ?? '';
+  const trail = text.length > lead.length ? (/\s*$/.exec(text)?.[0] ?? '') : '';
+  const body = text.slice(lead.length, text.length - trail.length);
+  const shared = (other?: JNode) =>
+    marks.filter((m) => other?.marks?.some((o) => same(m, o)));
+
   const out: JNode[] = [];
-  for (const [index, node] of nodes.entries()) {
-    const marks = node.marks ?? [];
-    if (node.type !== 'text' || marks.some((m) => m.type === 'code')) {
-      out.push(node);
-      continue;
-    }
-    const text = node.text ?? '';
-    const lead = /^\s*/.exec(text)?.[0] ?? '';
-    const trail =
-      text.length > lead.length ? (/\s*$/.exec(text)?.[0] ?? '') : '';
-    const body = text.slice(lead.length, text.length - trail.length);
-    const shared = (other?: JNode) =>
-      marks.filter((m) => other?.marks?.some((o) => same(m, o)));
-    if (lead)
-      out.push(
-        withMarks({ type: 'text', text: lead }, shared(nodes[index - 1])),
-      );
-    if (body) out.push(withMarks({ type: 'text', text: body }, marks));
-    if (trail)
-      out.push(
-        withMarks({ type: 'text', text: trail }, shared(nodes[index + 1])),
-      );
-  }
+  if (lead) out.push(withMarks({ type: 'text', text: lead }, shared(before)));
+  if (body) out.push(withMarks({ type: 'text', text: body }, marks));
+  if (trail) out.push(withMarks({ type: 'text', text: trail }, shared(after)));
   return out;
 }
 
@@ -704,8 +856,10 @@ function opener(mark: JMark, italic = '_'): string {
 function closer(mark: JMark, italic = '_'): string {
   if (mark.type === 'jsx') return glue(String(mark.attrs?.close));
   if (mark.type !== 'link') return opener(mark, italic);
+
   const close = mark.attrs?.close as string | null | undefined;
   if (close) return glue(close);
+
   const href = String(mark.attrs?.href ?? '').replace(
     /[ <>]/g,
     encodeURIComponent,
@@ -723,12 +877,10 @@ function same(a: JMark, b: JMark): boolean {
 /* A code span's fence is one backtick longer than the longest run inside it,
    padded with a space when the code starts or ends with a backtick. */
 function code(text: string): string {
-  const longest = Math.max(
-    0,
-    ...(text.match(/`+/g) ?? []).map((run) => run.length),
-  );
-  const fence = '`'.repeat(longest + 1);
+  const runs = (text.match(/`+/g) ?? []).map((run) => run.length);
+  const fence = '`'.repeat(Math.max(0, ...runs) + 1);
   const pad = /^`|`$|^ .* $/.test(text) ? ' ' : '';
+
   return `${fence}${pad}${text}${pad}${fence}`;
 }
 
@@ -737,6 +889,7 @@ function code(text: string): string {
 function escapeText(text: string, tier: number): string {
   const flat = text.replace(/[ \t\n]+/g, ' ');
   if (tier === 2) return flat.replace(/[\\`*_[\]<>{}~&!#|:.()+-]/g, '\\$&');
+
   let out = '';
   for (let i = 0; i < flat.length; i++) {
     const char = flat[i] as string;
@@ -744,6 +897,7 @@ function escapeText(text: string, tier: number): string {
     const next = flat[i + 1];
     out += needsEscape(char, prev, next, flat.slice(i)) ? `\\${char}` : char;
   }
+
   return out;
 }
 
@@ -755,6 +909,7 @@ function needsEscape(
 ): boolean {
   const space = (c?: string) => c === ' ';
   const word = (c?: string) => c !== undefined && /[\p{L}\p{N}]/u.test(c);
+
   switch (char) {
     case '\\':
     case '`':
@@ -798,18 +953,20 @@ function unglue(text: string): string {
 function wrap(text: string, width: number): string {
   const words = text.split(' ').filter(Boolean).map(unglue);
   if (width <= 0) return words.join(' ');
+
   const lines: string[] = [];
   let line = '';
   for (const word of words) {
     const fits = !line || line.length + 1 + word.length <= width;
-    if (fits || LINE_START_SYNTAX.test(word))
+    if (fits || LINE_START_SYNTAX.test(word)) {
       line = line ? `${line} ${word}` : word;
-    else {
+    } else {
       lines.push(line);
       line = word;
     }
   }
   lines.push(line);
+
   return lines.join('\n');
 }
 
@@ -819,30 +976,29 @@ export function readsAs(
   node: JNode,
   definitions: string,
 ): boolean {
-  let root: MdNode;
+  const read = readBlock(text, definitions);
+  return read !== undefined && sameBlock(read, node);
+}
+
+/* The one block the text parses to, read with the file's definitions. */
+function readBlock(text: string, definitions: string): JNode | undefined {
   try {
-    root = parse(definitions ? `${text}\n\n${definitions}` : text);
+    const root = parse(definitions ? `${text}\n\n${definitions}` : text);
+    const [only, ...others] = (root.children ?? []).filter(
+      (child) =>
+        child.type !== 'definition' && child.type !== 'footnoteDefinition',
+    );
+    if (!only || others.length) return undefined;
+
+    return blockNode(only, { file: text, unprefix: (source) => source });
   } catch {
-    return false;
+    return undefined;
   }
-  const [only, ...others] = (root.children ?? []).filter(
-    (child) =>
-      child.type !== 'definition' && child.type !== 'footnoteDefinition',
-  );
-  if (!only || others.length) return false;
-  let read: JNode;
-  try {
-    read = blockNode(only, text, (s) => s);
-  } catch {
-    return false;
-  }
-  return sameBlock(read, node);
 }
 
 function sameBlock(a: JNode, b: JNode): boolean {
   if (a.type !== b.type) return false;
-  const text = (node: JNode) =>
-    (node.content ?? []).map((n) => n.text ?? '').join('');
+
   switch (a.type) {
     case 'horizontalRule':
       return true;
@@ -853,69 +1009,102 @@ function sameBlock(a: JNode, b: JNode): boolean {
       );
     case 'codeBlock':
       return (
-        text(a) === text(b) &&
+        plainText(a) === plainText(b) &&
         (a.attrs?.language ?? null) === (b.attrs?.language ?? null)
       );
-    case 'table': {
-      const cells = (node: JNode) =>
-        (node.content ?? []).map((row) =>
-          (row.content ?? []).map((cell) =>
-            canonical(cell.content?.[0]?.content ?? []),
-          ),
-        );
-      const columns = a.content?.[0]?.content?.length ?? 0;
-      return (
-        JSON.stringify(cells(a)) === JSON.stringify(cells(b)) &&
-        JSON.stringify(columnAlign(a, columns)) ===
-          JSON.stringify(columnAlign(b, columns))
-      );
-    }
+    case 'table':
+      return sameTable(a, b);
     default:
       return canonical(a.content ?? []) === canonical(b.content ?? []);
   }
 }
 
+function plainText(node: JNode): string {
+  return (node.content ?? []).map((n) => n.text ?? '').join('');
+}
+
+function sameTable(a: JNode, b: JNode): boolean {
+  const cells = (node: JNode) =>
+    (node.content ?? []).map((row) =>
+      (row.content ?? []).map((cell) =>
+        canonical(cell.content?.[0]?.content ?? []),
+      ),
+    );
+  const columns = a.content?.[0]?.content?.length ?? 0;
+
+  return (
+    JSON.stringify(cells(a)) === JSON.stringify(cells(b)) &&
+    JSON.stringify(columnAlign(a, columns)) ===
+      JSON.stringify(columnAlign(b, columns))
+  );
+}
+
+/** A run of text with the markup that wraps it, or an atom or hard break
+    by its key alone. */
+interface Run {
+  text?: string;
+  key: string;
+  code?: boolean;
+}
+
 /* What a reader sees: text with runs of space collapsed, each run with the
-   markup that wraps it, atoms by their source. Emphasis is keyed by kind, so
-   `*a*` and `_a_` read the same; a link or component by its source. Spaces
-   at a run's edge count as outside it, the way a save writes them. */
+   markup that wraps it, atoms by their source. Spaces at a run's edge count
+   as outside it, the way a save writes them. */
 export function canonical(nodes: JNode[]): string {
-  const items: { text?: string; key: string; code?: boolean }[] = [];
+  const items = runs(nodes);
+  const trimmed = items.map((_, i) => trimRun(items, i));
+  return JSON.stringify(trimmed.filter((item) => item.text !== ''));
+}
+
+function runs(nodes: JNode[]): Run[] {
+  const items: Run[] = [];
+
   for (const node of expelSpaces(nodes)) {
     const marks = node.marks ?? [];
-    const code = marks.some((m) => m.type === 'code');
-    const key = marks
-      .map((m) =>
-        EMPHASIS.has(m.type)
-          ? m.type
-          : `${opener(m)}\u0001${unglue(closer(m))}`,
-      )
-      .sort()
-      .join('\u0002');
-    if (node.type === 'hardBreak') items.push({ key: '\n' });
-    else if (node.type === 'source')
-      items.push({ key: `${key}\u0003${node.attrs?.source}` });
-    else {
-      const text = code
-        ? (node.text ?? '')
-        : (node.text ?? '').replace(/[ \t\n]+/g, ' ');
-      const last = items.at(-1);
-      if (last?.text !== undefined && last.key === key) last.text += text;
-      else items.push({ text, key, code });
+    const key = markKey(marks);
+    if (node.type === 'hardBreak') {
+      items.push({ key: '\n' });
+      continue;
     }
+    if (node.type === 'source') {
+      items.push({ key: `${key}\u0003${node.attrs?.source}` });
+      continue;
+    }
+
+    const code = marks.some((m) => m.type === 'code');
+    const text = code
+      ? (node.text ?? '')
+      : (node.text ?? '').replace(/[ \t\n]+/g, ' ');
+    const last = items.at(-1);
+    if (last?.text !== undefined && last.key === key) last.text += text;
+    else items.push({ text, key, code });
   }
-  return JSON.stringify(
-    items
-      .map((item, i) => {
-        if (item.text === undefined || item.code) return item;
-        let text = item.text;
-        if (i === 0 || items[i - 1]?.key === '\n') text = text.trimStart();
-        if (i === items.length - 1 || items[i + 1]?.key === '\n')
-          text = text.trimEnd();
-        return { ...item, text };
-      })
-      .filter((item) => item.text !== ''),
-  );
+
+  return items;
+}
+
+/* Emphasis is keyed by kind, so `*a*` and `_a_` read the same; a link or
+   component by its source. */
+function markKey(marks: JMark[]): string {
+  return marks
+    .map((m) =>
+      EMPHASIS.has(m.type) ? m.type : `${opener(m)}\u0001${unglue(closer(m))}`,
+    )
+    .sort()
+    .join('\u0002');
+}
+
+/* Spaces at the start or end of a line do not show. */
+function trimRun(items: Run[], i: number): Run {
+  const item = items[i] as Run;
+  if (item.text === undefined || item.code) return item;
+
+  let text = item.text;
+  if (i === 0 || items[i - 1]?.key === '\n') text = text.trimStart();
+  if (i === items.length - 1 || items[i + 1]?.key === '\n')
+    text = text.trimEnd();
+
+  return { ...item, text };
 }
 
 function parse(text: string): MdNode {
@@ -930,14 +1119,17 @@ function locate(
   end: number,
 ): MdNode[] | undefined {
   if (root.type === 'paragraph' || root.type === 'heading') return undefined;
+
   for (const child of root.children ?? []) {
     const from = child.position?.start.offset ?? -1;
     const to = child.position?.end.offset ?? -1;
     if (from > start || to < end) continue;
+
     const below = locate(child, start, end);
     if (below) return [root, ...below];
     if (from === start && to === end) return [root, child];
   }
+
   return undefined;
 }
 

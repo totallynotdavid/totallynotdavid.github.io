@@ -30,22 +30,33 @@ export function newPost(
   if (!name) return { ok: false, reason: 'the title is empty' };
   if (!/^[a-z]{2}$/.test(lang) || !existsSync(resolve(posts, lang)))
     return { ok: false, reason: `there are no ${lang} posts` };
+
   const slug = slugOf(name);
   if (!slug) return { ok: false, reason: 'the title has no letters' };
+
   const path = resolve(posts, lang, `${slug}.mdx`);
   if (existsSync(path) || existsSync(path.replace(/x$/, '')))
     return { ok: false, reason: `${lang}/${slug} exists already` };
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const date = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-  /* A JSON string is a valid YAML double-quoted scalar. */
-  const text = `---
-title: ${JSON.stringify(name)}
-pubDate: ${date}
+
+  const text = draft(name, today);
+  return { ok: true, path, text, url: `/${lang}/${slug}/` };
+}
+
+/* A JSON string is a valid YAML double-quoted scalar. */
+function draft(title: string, today: Date): string {
+  return `---
+title: ${JSON.stringify(title)}
+pubDate: ${dateOf(today)}
 description: ""
 draft: true
 ---
 
 Write here.
 `;
-  return { ok: true, path, text, url: `/${lang}/${slug}/` };
+}
+
+/* The local date as YYYY-MM-DD. */
+function dateOf(day: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
 }

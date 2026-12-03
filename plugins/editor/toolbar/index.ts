@@ -9,6 +9,7 @@ import {
   hover,
   isCurrent,
   opened,
+  type Session,
   type Target,
 } from './session.ts';
 import { guardEscape, say } from './ui.ts';
@@ -23,24 +24,7 @@ import './style.css';
 export default defineToolbarApp({
   init(_canvas, app) {
     guardEscape();
-
-    let removeRow: (() => void) | undefined;
-    app.onToggled(({ state: on }) => {
-      document.documentElement.classList.toggle('post-editor-on', on);
-      if (on) {
-        tagTitle();
-        document.addEventListener('click', onClick, true);
-        document.addEventListener('mouseover', onHover, true);
-        removeRow = newPostRow();
-        return;
-      }
-
-      document.removeEventListener('click', onClick, true);
-      document.removeEventListener('mouseover', onHover, true);
-      close();
-      removeRow?.();
-      forgetNewPost();
-    });
+    app.onToggled(({ state }) => (state ? turnOn() : turnOff()));
 
     /* The dev server reloads the index, then the new post twice, once it has
        seen the file. The reloaded index finishes the move, and each reload of
@@ -55,12 +39,32 @@ export default defineToolbarApp({
 const OWN =
   'astro-dev-toolbar, .post-editor-host, .post-editor-pop, .post-editor-inline, .post-editor-note, .post-editor-new, .post-editor-drop';
 
+let removeRow: (() => void) | undefined;
+
+function turnOn(): void {
+  document.documentElement.classList.add('post-editor-on');
+  tagTitle();
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('mouseover', onHover, true);
+  removeRow = newPostRow();
+}
+
+function turnOff(): void {
+  document.documentElement.classList.remove('post-editor-on');
+  document.removeEventListener('click', onClick, true);
+  document.removeEventListener('mouseover', onHover, true);
+  close();
+  removeRow?.();
+  forgetNewPost();
+}
+
 /* The title comes from the frontmatter, which the page does not tag. */
 function tagTitle(): void {
   const file =
     document.querySelector<HTMLElement>('[data-src-file]')?.dataset.srcFile;
   const title = document.querySelector<HTMLElement>('header h1');
   if (!file || !title || title.dataset.src) return;
+
   Object.assign(title.dataset, { srcFile: file, src: '0-0', frontmatter: '' });
 }
 
@@ -83,6 +87,7 @@ function onClick(event: MouseEvent): void {
 
   const token = begin(element);
   if (token === undefined) return;
+
   load(element, event.target as HTMLElement, token).catch((error: unknown) => {
     if (isCurrent(token)) close();
     say(`Not opened: ${error}.`);
@@ -95,6 +100,17 @@ async function load(
   token: number,
 ): Promise<void> {
   const target = targetOf(element);
+  const block = await fetchBlock(target);
+  if (!isCurrent(token)) return;
+
+  close();
+  if (!block.ok)
+    return say(`This block can't be edited here: ${block.reason}.`);
+
+  opened(element, openBlock(element, clicked, target, block));
+}
+
+async function fetchBlock(target: Target): Promise<Opened> {
   const query = new URLSearchParams({
     file: target.file,
     start: `${target.start}`,
@@ -103,23 +119,20 @@ async function load(
   if (target.frontmatter) query.set('frontmatter', '');
 
   const response = await fetch(`/__editor/block?${query}`);
-  const block = (await response.json()) as Opened;
-  if (!isCurrent(token)) return;
+  return (await response.json()) as Opened;
+}
 
-  close();
-  if (!block.ok)
-    return say(`This block can't be edited here: ${block.reason}.`);
+/* A component's range is the server's, which covers the whole element. */
+function openBlock(
+  element: HTMLElement,
+  clicked: HTMLElement,
+  target: Target,
+  block: Extract<Opened, { ok: true }>,
+): Session {
+  if (block.kind === 'block') return openEditor(element, target, block);
 
-  const session =
-    block.kind === 'fields'
-      ? openFields(
-          element,
-          clicked,
-          { ...target, start: block.start, end: block.end },
-          block,
-        )
-      : openEditor(element, target, block);
-  opened(element, session);
+  const range = { ...target, start: block.start, end: block.end };
+  return openFields(element, clicked, range, block);
 }
 
 /* The source range the page tags on each block it renders from a post. */

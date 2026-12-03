@@ -1,4 +1,4 @@
-import type { Opened, Upload } from '../protocol.ts';
+import type { Opened, ShownField, Upload } from '../protocol.ts';
 import { frameOf, imagePicker, replaceInPlace, shownImages } from './images.ts';
 import { beside, under } from './place.ts';
 import { close, keys, type Session, save, type Target } from './session.ts';
@@ -18,55 +18,33 @@ export function openFields(
   });
   const images = shownImages(element);
   const media = images[0];
-  const taken = new Set<HTMLElement>();
-  const spots: { spot: HTMLElement; text: HTMLElement }[] = [];
-  const restores: (() => void)[] = [];
 
   let upload: Upload | undefined;
-  const picked = (next: Upload) => {
-    upload = next;
-  };
   const submit = () =>
     save({ ...target, raw: block.raw, values: values(), upload });
+  const page: Page = {
+    element,
+    images,
+    taken: new Set(),
+    pop,
+    submit,
+    picked: (next) => {
+      upload = next;
+    },
+  };
 
-  /* Each field's current value. An image keeps its path; the upload
-     carries the new file. */
-  const readers = block.fields.map((field): (() => string) => {
-    if (field.image) {
-      const shown = images.shift();
-      if (shown) restores.push(replaceInPlace(shown, field, picked));
-      else pop.append(row(field.label, imagePicker(field, picked)));
-      return () => field.value;
-    }
-
-    const spot = shownAt(element, field.value, taken);
-    if (spot) {
-      const { text, restore } = editInPlace(spot, submit);
-      spots.push({ spot, text });
-      restores.push(restore);
-      return () => typed(text, field.value);
-    }
-
-    const area = textArea(field.value);
-    pop.append(row(field.label, area));
-    return () => area.value;
-  });
-  const values = () => readers.map((read) => read());
+  const placed = block.fields.map((field) => placeField(field, page));
+  const values = () => placed.map(({ read }) => read());
   const loaded = JSON.stringify(block.fields.map((field) => field.value));
+  const spots = placed.flatMap(({ spot }) => (spot ? [spot] : []));
 
-  const rows = pop.childElementCount;
-  pop.append(actions(submit));
-  pop.addEventListener('submit', (event) => {
-    event.preventDefault();
-    submit();
-  });
-  keys(pop, { save: submit });
-  document.body.append(pop);
+  const empty = !pop.childElementCount;
+  showPanel(pop, submit);
 
   /* With no field in the panel it is only its buttons, so it sits under the
      last text field instead of beside the element. */
   const last = spots.at(-1)?.text;
-  if (!rows && last) {
+  if (empty && last) {
     pop.classList.add('compact');
     under(pop, last);
   } else {
@@ -76,19 +54,96 @@ export function openFields(
     beside(pop, anchor, media && frameOf(media, element));
   }
 
-  const first =
-    spots.find(({ spot }) => spot.contains(clicked))?.text ??
-    spots[0]?.text ??
-    pop.querySelector('textarea');
-  first?.focus();
+  firstField(spots, clicked, pop)?.focus();
 
   return {
     dirty: () => !!upload || JSON.stringify(values()) !== loaded,
     restore() {
       pop.remove();
-      for (const restore of restores) restore();
+      for (const { restore } of placed) restore?.();
     },
   };
+}
+
+/* What the fields of one component are placed against. Each image field
+   takes the next of `images`, and each text field shown in place adds its
+   element to `taken`. */
+interface Page {
+  element: HTMLElement;
+  images: HTMLElement[];
+  taken: Set<HTMLElement>;
+  pop: HTMLElement;
+  submit: () => void;
+  picked: (upload: Upload) => void;
+}
+
+interface Placed {
+  /* The field's current value. An image keeps its path; the upload carries
+     the new file. */
+  read: () => string;
+  spot?: Spot;
+  restore?: () => void;
+}
+
+/* The element that shows a value, and the text typed in it. */
+interface Spot {
+  shown: HTMLElement;
+  text: HTMLElement;
+}
+
+/* Edits the field where the page shows it, or else in the panel. */
+function placeField(field: ShownField, page: Page): Placed {
+  if (field.image) return placeImage(field, page);
+
+  const shown = shownAt(page.element, field.value, page.taken);
+  if (shown) {
+    const { text, restore } = editInPlace(shown, page.submit);
+    return {
+      read: () => typed(text, field.value),
+      spot: { shown, text },
+      restore,
+    };
+  }
+
+  const area = textArea(field.value);
+  page.pop.append(row(field.label, area));
+  return { read: () => area.value };
+}
+
+function placeImage(field: ShownField, page: Page): Placed {
+  const read = () => field.value;
+
+  const shown = page.images.shift();
+  if (shown)
+    return { read, restore: replaceInPlace(shown, field, page.picked) };
+
+  page.pop.append(row(field.label, imagePicker(field, page.picked)));
+  return { read };
+}
+
+function showPanel(pop: HTMLElement, submit: () => void): void {
+  pop.append(actions(submit));
+  pop.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submit();
+  });
+  keys(pop, { save: submit });
+
+  document.body.append(pop);
+}
+
+/* The text the click landed on, else the first text in place, else the
+   panel's first field. */
+function firstField(
+  spots: Spot[],
+  clicked: HTMLElement,
+  pop: HTMLElement,
+): HTMLElement | null | undefined {
+  return (
+    spots.find(({ shown }) => shown.contains(clicked))?.text ??
+    spots[0]?.text ??
+    pop.querySelector('textarea')
+  );
 }
 
 function row(label: string, field: HTMLElement): HTMLElement {

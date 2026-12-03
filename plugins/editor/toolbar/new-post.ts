@@ -38,22 +38,12 @@ export function newPostRow(): (() => void) | undefined {
   if (!list || !lang) return;
 
   const now = new Date();
-  const title = Object.assign(document.createElement('input'), {
-    className: 'post-editor-inline',
-    placeholder: 'New post',
-    title: 'Type a title and press Enter',
-  });
+  const title = titleInput();
   const row = Object.assign(document.createElement('form'), {
     className: 'post-editor-new',
   });
   row.append(title, dateOf(now));
 
-  title.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    swallowEscape();
-    title.value = '';
-    title.blur();
-  });
   row.addEventListener('submit', (event) => {
     event.preventDefault();
     void create({ lang, title: title.value });
@@ -65,12 +55,27 @@ export function newPostRow(): (() => void) | undefined {
   };
 }
 
+/* Escape clears the title and leaves the row. */
+function titleInput(): HTMLInputElement {
+  const title = Object.assign(document.createElement('input'), {
+    className: 'post-editor-inline',
+    placeholder: 'New post',
+    title: 'Type a title and press Enter',
+  });
+
+  title.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+
+    swallowEscape();
+    title.value = '';
+    title.blur();
+  });
+
+  return title;
+}
+
 /* The day and month as the list writes them. */
 function dateOf(now: Date): HTMLElement {
-  const date = Object.assign(document.createElement('time'), {
-    className:
-      'text-text-secondary flex shrink-0 items-center gap-0.5 tracking-tighter tabular-nums opacity-80',
-  });
   const two = (value: number) =>
     Object.assign(document.createElement('span'), {
       textContent: `${value}`.padStart(2, '0'),
@@ -78,6 +83,11 @@ function dateOf(now: Date): HTMLElement {
   const slash = Object.assign(document.createElement('span'), {
     className: 'opacity-50',
     textContent: '/',
+  });
+
+  const date = Object.assign(document.createElement('time'), {
+    className:
+      'text-text-secondary flex shrink-0 items-center gap-0.5 tracking-tighter tabular-nums opacity-80',
   });
   date.append(two(now.getDate()), slash, two(now.getMonth() + 1));
   return date;
@@ -96,6 +106,16 @@ function placeRow(
     return [row];
   }
 
+  const fresh = yearGroup(year, row);
+  const rule = Object.assign(document.createElement('hr'), {
+    className: 'border-border border-t',
+  });
+  list.prepend(fresh, ...(list.children.length ? [rule] : []));
+  return [fresh, rule];
+}
+
+/* A year's label beside a column that holds the row. */
+function yearGroup(year: string, row: HTMLElement): HTMLElement {
   const label = Object.assign(document.createElement('div'), {
     className: 'text-text-secondary w-16 shrink-0 font-medium',
     textContent: year,
@@ -104,16 +124,12 @@ function placeRow(
     className: 'flex flex-1 flex-col gap-2',
   });
   column.append(row);
-  const fresh = Object.assign(document.createElement('div'), {
+
+  const group = Object.assign(document.createElement('div'), {
     className: 'flex gap-8',
   });
-  fresh.append(label, column);
-
-  const rule = Object.assign(document.createElement('hr'), {
-    className: 'border-border border-t',
-  });
-  list.prepend(fresh, ...(list.children.length ? [rule] : []));
-  return [fresh, rule];
+  group.append(label, column);
+  return group;
 }
 
 async function create(post: Create): Promise<void> {
@@ -123,6 +139,7 @@ async function create(post: Create): Promise<void> {
     body: JSON.stringify(post),
   });
   const result = (await response.json()) as Created;
+
   if ('error' in result) return say(`Not created: ${result.error}.`);
 
   say('Created. Opening it…');

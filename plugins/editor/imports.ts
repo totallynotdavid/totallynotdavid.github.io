@@ -20,6 +20,7 @@ interface JsonNode {
     an HTML element and needs no import. */
 export function componentNames(doc: JsonNode): Set<string> {
   const names = new Set<string>();
+
   const visit = (node: JsonNode) => {
     for (const mark of node.marks ?? []) {
       const name = mark.attrs?.name;
@@ -33,6 +34,7 @@ export function componentNames(doc: JsonNode): Set<string> {
     node.content?.forEach(visit);
   };
   visit(doc);
+
   return names;
 }
 
@@ -47,19 +49,27 @@ export function withImport(
 ): { text: string; length: number } {
   if (new RegExp(`^import\\s+${name}\\s+from\\s`, 'm').test(text))
     return { text, length: 0 };
+
   const line = `import ${name} from "@/components/mdx/${name}.astro";`;
+  const after = lastImportEnd(text, before);
+  const at = after ?? FRONTMATTER.exec(text)?.[0].length ?? 0;
+  const insert = after != null ? `\n${line}` : `\n${line}\n`;
+
+  return {
+    text: text.slice(0, at) + insert + text.slice(at),
+    length: insert.length,
+  };
+}
+
+/* Where the last import before `before` ends, or undefined when there is
+   none. An ESM node's end takes in the blank lines after it. */
+function lastImportEnd(text: string, before: number): number | undefined {
   const root = mdxToMdast(text, { position: true }) as unknown as MdNode;
-  /* An ESM node's end takes in the blank lines after it. */
-  const after = root.children
+
+  return root.children
     ?.filter((node) => node.type === 'mdxjsEsm')
     .map((node) => node.position?.end.offset ?? Infinity)
     .filter((end) => end <= before)
     .map((end) => text.slice(0, end).trimEnd().length)
     .at(-1);
-  const at = after ?? FRONTMATTER.exec(text)?.[0].length ?? 0;
-  const insert = after != null ? `\n${line}` : `\n${line}\n`;
-  return {
-    text: text.slice(0, at) + insert + text.slice(at),
-    length: insert.length,
-  };
 }

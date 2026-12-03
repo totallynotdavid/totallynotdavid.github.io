@@ -1,4 +1,4 @@
-import { type Editor, getMarkRange } from '@tiptap/core';
+import { type CommandProps, type Editor, getMarkRange } from '@tiptap/core';
 import type { Mark, MarkType } from '@tiptap/pm/model';
 import { TextSelection } from '@tiptap/pm/state';
 import { pin } from './place.ts';
@@ -38,6 +38,7 @@ export function markFields(editor: Editor): HTMLElement {
     className: 'post-editor-controls post-editor-float',
     hidden: true,
   });
+
   let key = '';
 
   const update = () => {
@@ -114,22 +115,31 @@ function fieldsOf(mark: Mark): MarkField[] {
     label: match[1] ?? '',
     value: match[3] ?? match[4] ?? '',
     set(current, value) {
-      const tag = String(current.attrs.open);
-      const now = [...tag.matchAll(ATTRIBUTE)][n];
-      if (now?.index == null) return;
-
-      const quote = value.includes('"') ? "'" : '"';
-      if (value.includes(quote)) return;
-
-      const written = `${now[1]}=${quote}${value}${quote}`;
-      return {
-        open:
-          tag.slice(0, now.index) +
-          written +
-          tag.slice(now.index + now[0].length),
-      };
+      const tag = withAttribute(String(current.attrs.open), n, value);
+      return tag === undefined ? undefined : { open: tag };
     },
   }));
+}
+
+/* The tag with its nth attribute set to the value, quoted with whichever
+   quote the value does not hold. */
+function withAttribute(
+  tag: string,
+  n: number,
+  value: string,
+): string | undefined {
+  const found = [...tag.matchAll(ATTRIBUTE)][n];
+  if (found?.index == null) return;
+
+  const quote = value.includes('"') ? "'" : '"';
+  if (value.includes(quote)) return;
+
+  const written = `${found[1]}=${quote}${value}${quote}`;
+  return (
+    tag.slice(0, found.index) +
+    written +
+    tag.slice(found.index + found[0].length)
+  );
 }
 
 function linkField(mark: Mark): MarkField {
@@ -181,30 +191,18 @@ export function bubble(editor: Editor, marks: HTMLElement): HTMLElement {
   });
   bar.addEventListener('mousedown', (event) => event.preventDefault());
 
-  const buttons = FORMATS.map(({ mark, label, title }) => {
-    const button = Object.assign(document.createElement('button'), {
-      type: 'button',
-      textContent: label,
-      title,
-    });
-    button.dataset.mark = mark;
-    button.addEventListener('click', () => toggle(editor, mark, marks));
-    bar.append(button);
-    return button;
-  });
+  const buttons = FORMATS.map((format) => formatButton(editor, format, marks));
+  bar.append(...buttons);
 
   const place = () => {
-    const { selection } = editor.state;
-    bar.hidden =
-      !editor.isFocused ||
-      selection.empty ||
-      !(selection instanceof TextSelection) ||
-      editor.isActive('codeBlock');
+    bar.hidden = !showsBubble(editor);
     if (bar.hidden) return;
 
     for (const button of buttons)
       button.ariaPressed = `${isOn(editor, button.dataset.mark ?? '')}`;
-    pin(bar, editor, selection.from, selection.to, 'above');
+
+    const { from, to } = editor.state.selection;
+    pin(bar, editor, from, to, 'above');
   };
 
   editor.on('selectionUpdate', place);
@@ -212,6 +210,33 @@ export function bubble(editor: Editor, marks: HTMLElement): HTMLElement {
   editor.on('focus', place);
   editor.on('blur', place);
   return bar;
+}
+
+function formatButton(
+  editor: Editor,
+  { mark, label, title }: (typeof FORMATS)[number],
+  marks: HTMLElement,
+): HTMLButtonElement {
+  const button = Object.assign(document.createElement('button'), {
+    type: 'button',
+    textContent: label,
+    title,
+  });
+  button.dataset.mark = mark;
+
+  button.addEventListener('click', () => toggle(editor, mark, marks));
+  return button;
+}
+
+/* A run of text is selected in a focused editor, outside code. */
+function showsBubble(editor: Editor): boolean {
+  const { selection } = editor.state;
+  return (
+    editor.isFocused &&
+    !selection.empty &&
+    selection instanceof TextSelection &&
+    !editor.isActive('codeBlock')
+  );
 }
 
 function isOn(editor: Editor, mark: string): boolean {
@@ -235,25 +260,22 @@ function toggleLink(editor: Editor, on: boolean, marks: HTMLElement): void {
 }
 
 function toggleHighlight(editor: Editor, on: boolean): void {
-  if (!on) {
-    editor.chain().focus().setMark('jsx', HIGHLIGHT).run();
-    return;
-  }
+  const chain = editor.chain().focus();
+  if (on) chain.command(unhighlight).run();
+  else chain.setMark('jsx', HIGHLIGHT).run();
+}
 
-  editor
-    .chain()
-    .focus()
-    .command(({ tr, state }) => {
-      const { from, to } = state.selection;
-      /* Only highlights: another component around the text stays. */
-      state.doc.nodesBetween(from, to, (node) => {
-        for (const each of node.marks)
-          if (each.type.name === 'jsx' && each.attrs.name === HIGHLIGHT.name)
-            tr.removeMark(from, to, each);
-      });
-      return true;
-    })
-    .run();
+/* Only highlights: another component around the text stays. */
+function unhighlight({ tr, state }: CommandProps): boolean {
+  const { from, to } = state.selection;
+
+  state.doc.nodesBetween(from, to, (node) => {
+    for (const mark of node.marks)
+      if (mark.type.name === 'jsx' && mark.attrs.name === HIGHLIGHT.name)
+        tr.removeMark(from, to, mark);
+  });
+
+  return true;
 }
 
 /* Mod-K links the selected text, or moves to the URL of the link the cursor

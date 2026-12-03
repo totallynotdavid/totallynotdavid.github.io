@@ -23,6 +23,7 @@ export function beside(
   let width = Math.min(rect.width, room - 32);
   let top = rect.bottom + 12;
   let left = Math.max(rect.left, 16);
+
   if (room - rect.right >= PANEL + 2 * GAP) {
     width = PANEL;
     top = rect.top + parseFloat(getComputedStyle(element).paddingTop);
@@ -72,6 +73,7 @@ export function placeDock(dock: HTMLElement, text: HTMLElement): void {
     line && parent
       ? line.top + line.height / 2 - parent.top
       : text.offsetTop + height / 2;
+
   dock.style.top = wide ? `${middle - dock.offsetHeight / 2}px` : '';
 }
 
@@ -84,6 +86,7 @@ function firstLine(text: HTMLElement): DOMRect | undefined {
         ? NodeFilter.FILTER_ACCEPT
         : NodeFilter.FILTER_SKIP,
   });
+
   const node = walker.nextNode();
   if (!node) return;
 
@@ -118,6 +121,7 @@ export function pin(
         : end.right - width;
   const room = document.documentElement.clientWidth;
   const left = Math.min(Math.max(wanted, 16), room - 16 - width);
+
   const top =
     side === 'above' ? start.top - bar.offsetHeight - 8 : end.bottom + 8;
 
