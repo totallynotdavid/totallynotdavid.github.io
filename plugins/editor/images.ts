@@ -24,14 +24,29 @@ export function assetFile(
   post: string,
   src: string,
 ): string | undefined {
-  const path = importPath.startsWith('@/')
-    ? resolve(src, importPath.slice(2))
-    : importPath.startsWith('.')
-      ? resolve(dirname(post), importPath)
-      : undefined;
-  return path?.startsWith(src.endsWith(sep) ? src : src + sep)
-    ? path
-    : undefined;
+  const path = importTarget(importPath, post, src);
+  const inside = src.endsWith(sep) ? src : src + sep;
+
+  return path?.startsWith(inside) ? path : undefined;
+}
+
+function importTarget(
+  importPath: string,
+  post: string,
+  src: string,
+): string | undefined {
+  if (importPath.startsWith('@/')) return resolve(src, importPath.slice(2));
+  if (importPath.startsWith('.')) return resolve(dirname(post), importPath);
+  return undefined;
+}
+
+/* A file name with only lowercase letters, digits, dots, dashes and
+   underscores, which does not start with a dot or dash. */
+function safeName(name: string): string {
+  return basename(name)
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/^[-.]+/, '');
 }
 
 /* A name taken by different bytes gets a numbered suffix; the same bytes
@@ -44,18 +59,19 @@ export async function placeImage(
 ): Promise<Placed> {
   const old = assetFile(current, post, src);
   if (!old) return { ok: false, reason: `${current} is not a file under src` };
-  const name = basename(upload.name)
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, '-')
-    .replace(/^[-.]+/, '');
+
+  const name = safeName(upload.name);
   if (!IMAGE.test(name))
     return { ok: false, reason: `${upload.name} is not an image` };
+
   const data = Buffer.from(upload.data, 'base64');
   const prefix = current.slice(0, current.lastIndexOf('/') + 1);
+
   for (let n = 1; ; n++) {
     const file = n === 1 ? name : name.replace(IMAGE, `-${n}$&`);
     const path = join(dirname(old), file);
     const importPath = prefix + file;
+
     if (!existsSync(path)) return { ok: true, importPath, path, data };
     if ((await readFile(path)).equals(data))
       return { ok: true, importPath, path };

@@ -30,8 +30,10 @@ export default function sourceRanges({
   source,
 }: PluginFactoryContext) {
   if (!fileURL) return null;
+
   const path = fileURLToPath(fileURL);
   if (!path.includes('/src/content/posts/')) return null;
+
   const file = readFileSync(path, 'utf8');
   const shift = file.length - source.length;
   if (shift < 0) return null;
@@ -40,8 +42,10 @@ export default function sourceRanges({
 
   const range = (start?: number, end?: number) => {
     if (start == null || end == null) return undefined;
+
     const raw = source.slice(start, end);
     if (file.slice(start + shift, end + shift) !== raw) return undefined;
+
     return `${start + shift}-${end + shift}`;
   };
 
@@ -53,16 +57,20 @@ export default function sourceRanges({
       visit(node, ctx) {
         let start = node.position?.start.offset;
         let end = node.position?.end.offset;
+
         /* The highlighter runs first and swaps each code block's <pre> for
            one without a position. Its text finds the fence it came from. */
         if (start == null && node.tagName === 'pre') {
           const text = ctx.textContent(node);
           const index = fences.findIndex((fence) => fence.value === text);
           if (index < 0) return;
+
           [start, end] = fences.splice(index, 1)[0]?.range ?? [];
         }
+
         const src = range(start, end);
         if (!src) return;
+
         ctx.setProperty(node, 'dataSrcFile', path);
         ctx.setProperty(node, 'dataSrc', src);
       },
@@ -73,11 +81,13 @@ export default function sourceRanges({
       filter: [],
       visit(node, ctx) {
         if (!/^[A-Z]/.test(node.name ?? '') || node.name === 'Fragment') return;
+
         const src = range(
           node.position?.start.offset,
           node.position?.end.offset,
         );
         if (!src) return;
+
         ctx.setAttribute(node, 'data-src-file', path);
         ctx.setAttribute(node, 'data-src', src);
       },
@@ -92,6 +102,7 @@ interface Fence {
 
 function codeBlocks(source: string): Fence[] {
   const fences: Fence[] = [];
+
   const walk = (node: MdastNode) => {
     const { start, end } = node.position ?? {};
     if (node.type === 'code' && start?.offset != null && end?.offset != null)
@@ -102,6 +113,7 @@ function codeBlocks(source: string): Fence[] {
     node.children?.forEach(walk);
   };
   walk(mdxToMdast(source, { position: true }) as unknown as MdastNode);
+
   return fences;
 }
 
