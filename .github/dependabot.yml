@@ -28,5 +28,3 @@ updates:
           - major
           - minor
           - patch
-    ignore:
-      - dependency-name: typescript

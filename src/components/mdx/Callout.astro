@@ -5,6 +5,7 @@ interface Props {
 const { href, ...attributes } = Astro.props;
 ---
 
+<!-- biome-ignore lint/a11y/useAnchorContent: the slot holds the link text -->
 <a
   {...attributes}
   href={href}
@@ -24,6 +25,7 @@ const { href, ...attributes } = Astro.props;
         height='14'
         viewBox='0 0 14 14'
         fill='none'
+        aria-hidden='true'
         xmlns='http://www.w3.org/2000/svg'
       >
         <path

@@ -6,10 +6,6 @@ English and Spanish, and a post can exist in one language or both. The site is
 built with [Astro](https://astro.build/), MDX and
 [Tailwind CSS](https://tailwindcss.com/), and GitHub Pages hosts it.
 
-It is my site, not a theme. If you copy it, change my details in
-[`src/config/site.ts`](src/config/site.ts) and the text in
-[`src/content`](src/content).
-
 ## Run it locally
 
 Install [mise](https://mise.jdx.dev/), which installs the Bun and Node versions
