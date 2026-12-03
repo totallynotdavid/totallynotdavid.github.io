@@ -3,6 +3,7 @@ import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, fontProviders } from 'astro/config';
+import { codeThemes } from './plugins/code-theme.ts';
 import postEditor from './plugins/editor/integration.ts';
 import footnoteFixes from './plugins/footnote-fixes.ts';
 import {
@@ -60,7 +61,7 @@ export default defineConfig({
 
   markdown: {
     shikiConfig: {
-      themes: { light: 'github-light-default', dark: 'github-dark-default' },
+      themes: codeThemes,
       defaultColor: false,
     },
     processor: satteri({

@@ -159,6 +159,15 @@
       white-space: pre-wrap;
       overflow-wrap: anywhere;
       tab-size: 2;
+
+      /* Keeps the first line clear of Pre.astro's copy button; the lines
+         below run the full width. */
+      &::before {
+        content: "";
+        float: right;
+        width: 1.75rem;
+        height: 1lh;
+      }
     }
 
     & table {
