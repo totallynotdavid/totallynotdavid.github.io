@@ -1,14 +1,13 @@
 ---
 import { getRelativeLocaleUrl } from 'astro:i18n';
-import { DEFAULT_LANGUAGE } from '@/config/site';
-import { useTranslations } from '@/i18n/utils';
+import { languageOf, useTranslations } from '@/i18n/utils';
 
 interface Props {
   class?: string;
 }
 
 const { class: className } = Astro.props;
-const lang = Astro.currentLocale ?? DEFAULT_LANGUAGE;
+const lang = languageOf(Astro.currentLocale);
 const t = useTranslations(lang);
 ---
 

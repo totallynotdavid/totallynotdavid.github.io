@@ -4,12 +4,12 @@ import { ClientRouter } from 'astro:transitions';
 import Analytics from '@/components/Analytics.astro';
 import HreflangLinks from '@/components/seo/HreflangLinks.astro';
 import StructuredData from '@/components/seo/StructuredData.astro';
-import { SITE_CONFIG } from '@/config/site';
+import { SITE_CONFIG, type SupportedLanguage } from '@/config/site';
 import { getOgLocale } from '@/i18n/utils';
 import { OG_SIZE, ogImagePath } from '@/lib/og';
 
 interface Props {
-  lang: string;
+  lang: SupportedLanguage;
   title: string;
   description: string;
   slug?: string;

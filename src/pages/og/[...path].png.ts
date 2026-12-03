@@ -1,6 +1,6 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
-import { SITE_CONFIG, SUPPORTED_LANGUAGES } from '@/config/site';
-import { formatDate } from '@/i18n/utils';
+import { SUPPORTED_LANGUAGES } from '@/config/site';
+import { formatDate, useTranslations } from '@/i18n/utils';
 import { type OgCard, renderOg } from '@/lib/og';
 import { getPosts, getPostsByYear, parsePostId } from '@/lib/posts';
 
@@ -10,7 +10,7 @@ export const getStaticPaths = (async () => {
       const posts = (await getPostsByYear(lang)).flatMap((y) => y.posts);
       const card: OgCard = {
         kind: 'home',
-        description: SITE_CONFIG.description[lang],
+        description: useTranslations(lang)('site.description'),
         posts: posts.slice(0, 3).map((post) => ({
           title: post.data.title,
           date: formatDate(post.data.pubDate, lang),

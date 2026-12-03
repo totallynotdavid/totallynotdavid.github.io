@@ -1,5 +1,4 @@
-import { SUPPORTED_LANGUAGES } from '@/config/site';
-import type { SupportedLanguage } from '@/i18n/config';
+import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/config/site';
 import { getPosts, parsePostId } from '@/lib/posts';
 
 export async function getAlternates(

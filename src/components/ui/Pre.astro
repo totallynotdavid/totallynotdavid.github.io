@@ -1,8 +1,7 @@
 ---
-import { DEFAULT_LANGUAGE } from '@/config/site';
-import { useTranslations } from '@/i18n/utils';
+import { languageOf, useTranslations } from '@/i18n/utils';
 
-const t = useTranslations(Astro.currentLocale ?? DEFAULT_LANGUAGE);
+const t = useTranslations(languageOf(Astro.currentLocale));
 ---
 
 <code-block class='code-block relative block'>
