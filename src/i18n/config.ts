@@ -1,6 +1,4 @@
-import { SITE_CONFIG, type SUPPORTED_LANGUAGES } from '@/config/site';
-
-export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+import type { SupportedLanguage } from '@/config/site';
 
 export const locales: Record<SupportedLanguage, string> = {
   en: 'en-US',
@@ -9,8 +7,7 @@ export const locales: Record<SupportedLanguage, string> = {
 
 export const ui = {
   en: {
-    'site.title': SITE_CONFIG.title,
-    'site.description': SITE_CONFIG.description.en,
+    'site.description': 'Physicist + Developer + Designer',
     'posts.draft': 'DRAFT',
     'footer.tagline': 'Letting time pass…',
     'toc.index': 'Index',
@@ -24,8 +21,7 @@ export const ui = {
     'code.copied': 'Copied',
   },
   es: {
-    'site.title': SITE_CONFIG.title,
-    'site.description': SITE_CONFIG.description.es,
+    'site.description': 'Físico + Desarrollador + Diseñador',
     'posts.draft': 'BORRADOR',
     'footer.tagline': 'Dejando pasar el tiempo…',
     'toc.index': 'Índice',

@@ -1,8 +1,7 @@
 ---
 import type { MarkdownHeading } from 'astro';
 import IndexLink from '@/components/blog/IndexLink.astro';
-import { DEFAULT_LANGUAGE } from '@/config/site';
-import { useTranslations } from '@/i18n/utils';
+import { languageOf, useTranslations } from '@/i18n/utils';
 
 interface Props {
   headings: MarkdownHeading[];
@@ -11,7 +10,7 @@ interface Props {
 const { headings } = Astro.props;
 const tocHeadings = headings.filter((h) => h.depth <= 2);
 
-const lang = Astro.currentLocale || DEFAULT_LANGUAGE;
+const lang = languageOf(Astro.currentLocale);
 const t = useTranslations(lang);
 ---
 

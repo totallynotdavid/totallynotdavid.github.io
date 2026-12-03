@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { Resvg } from '@resvg/resvg-js';
 import satori from 'satori';
-import { SITE_CONFIG, SITE_URL } from '@/config/site';
+import { SITE_CONFIG, SITE_URL, type SupportedLanguage } from '@/config/site';
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-export function ogImagePath(lang: string, slug?: string): string {
+export function ogImagePath(lang: SupportedLanguage, slug?: string): string {
   return slug ? `/og/${lang}/${slug}.png` : `/og/${lang}.png`;
 }
 

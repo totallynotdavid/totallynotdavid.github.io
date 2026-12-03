@@ -1,18 +1,25 @@
-import { DEFAULT_LANGUAGE } from '@/config/site';
-import { locales, type SupportedLanguage, ui } from './config';
+import {
+  DEFAULT_LANGUAGE,
+  SUPPORTED_LANGUAGES,
+  type SupportedLanguage,
+} from '@/config/site';
+import { locales, ui } from './config';
 
-export function useTranslations(lang: string) {
-  const langUi = ui[lang as SupportedLanguage] ?? ui[DEFAULT_LANGUAGE];
-
-  return (key: keyof (typeof ui)[typeof DEFAULT_LANGUAGE]): string =>
-    langUi[key];
+export function languageOf(locale: string | undefined): SupportedLanguage {
+  return (
+    SUPPORTED_LANGUAGES.find((lang) => lang === locale) ?? DEFAULT_LANGUAGE
+  );
 }
 
-export function getLocale(lang: string): string {
-  return locales[lang as SupportedLanguage] ?? locales[DEFAULT_LANGUAGE];
+export function useTranslations(lang: SupportedLanguage) {
+  return (key: keyof (typeof ui)[SupportedLanguage]): string => ui[lang][key];
 }
 
-export function formatDate(date: Date, lang: string): string {
+export function getLocale(lang: SupportedLanguage): string {
+  return locales[lang];
+}
+
+export function formatDate(date: Date, lang: SupportedLanguage): string {
   return date.toLocaleDateString(getLocale(lang), {
     day: 'numeric',
     month: 'long',
@@ -20,6 +27,6 @@ export function formatDate(date: Date, lang: string): string {
   });
 }
 
-export function getOgLocale(lang: string): string {
+export function getOgLocale(lang: SupportedLanguage): string {
   return getLocale(lang).replace('-', '_');
 }

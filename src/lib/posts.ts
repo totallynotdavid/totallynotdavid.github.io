@@ -1,6 +1,6 @@
 import { type CollectionEntry, getCollection } from 'astro:content';
 import { getRelativeLocaleUrl } from 'astro:i18n';
-import type { SupportedLanguage } from '@/i18n/config';
+import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/config/site';
 
 export type Post = CollectionEntry<'posts'>;
 
@@ -12,8 +12,10 @@ export async function getPosts(): Promise<Post[]> {
 }
 
 export function parsePostId(id: string) {
-  const [lang, ...slugParts] = id.split('/');
-  return { lang: lang as SupportedLanguage, slug: slugParts.join('/') };
+  const [folder, ...slugParts] = id.split('/');
+  const lang = SUPPORTED_LANGUAGES.find((supported) => supported === folder);
+  if (!lang) throw new Error(`Post ${id} is not in a language folder`);
+  return { lang, slug: slugParts.join('/') };
 }
 
 export function getPostUrl(post: Post): string {
@@ -21,7 +23,7 @@ export function getPostUrl(post: Post): string {
   return getRelativeLocaleUrl(lang, slug);
 }
 
-export async function getPostsByYear(lang: string) {
+export async function getPostsByYear(lang: SupportedLanguage) {
   const byYear = new Map<number, Post[]>();
 
   for (const post of await getPosts()) {

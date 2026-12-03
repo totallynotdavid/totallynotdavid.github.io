@@ -1,9 +1,8 @@
 ---
-import { DEFAULT_LANGUAGE } from '@/config/site';
-import { getLocale, useTranslations } from '@/i18n/utils';
+import { getLocale, languageOf, useTranslations } from '@/i18n/utils';
 import { getPostsByYear, getPostUrl } from '@/lib/posts';
 
-const lang = Astro.currentLocale ?? DEFAULT_LANGUAGE;
+const lang = languageOf(Astro.currentLocale);
 const t = useTranslations(lang);
 const locale = getLocale(lang);
 const isProd = import.meta.env.PROD;

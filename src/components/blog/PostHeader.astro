@@ -1,9 +1,10 @@
 ---
+import type { SupportedLanguage } from '@/config/site';
 import { formatDate } from '@/i18n/utils';
 
 interface Props {
   title: string;
-  lang: string;
+  lang: SupportedLanguage;
   pubDate?: Date;
 }
 

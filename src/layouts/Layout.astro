@@ -2,8 +2,8 @@
 import '@/styles/global.css';
 import BaseHead from '@/components/seo/BaseHead.astro';
 import LanguagePicker from '@/components/ui/LanguagePicker.astro';
-import { DEFAULT_LANGUAGE } from '@/config/site';
-import { useTranslations } from '@/i18n/utils';
+import { SITE_CONFIG } from '@/config/site';
+import { languageOf, useTranslations } from '@/i18n/utils';
 
 interface Props {
   title?: string;
@@ -15,11 +15,11 @@ interface Props {
   keywords?: string[];
 }
 
-const lang = Astro.currentLocale ?? DEFAULT_LANGUAGE;
+const lang = languageOf(Astro.currentLocale);
 const t = useTranslations(lang);
 
 const {
-  title = t('site.title'),
+  title = SITE_CONFIG.title,
   description = t('site.description'),
   type = 'WebPage',
   ...seo

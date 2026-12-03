@@ -1,7 +1,6 @@
 ---
 import { Image, Picture } from 'astro:assets';
-import { DEFAULT_LANGUAGE } from '@/config/site';
-import { useTranslations } from '@/i18n/utils';
+import { languageOf, useTranslations } from '@/i18n/utils';
 
 type MediaType = 'video' | 'image' | 'iframe';
 
@@ -62,7 +61,7 @@ const {
   ...attributes
 } = Astro.props;
 
-const t = useTranslations(Astro.currentLocale ?? DEFAULT_LANGUAGE);
+const t = useTranslations(languageOf(Astro.currentLocale));
 
 const VIDEO_EXTENSIONS = ['mp4', 'webm', 'ogg', 'mov', 'avi', 'm4v'];
 const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif'];
