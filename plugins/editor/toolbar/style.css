@@ -31,20 +31,22 @@
   font-feature-settings: inherit;
   font-variant-ligatures: inherit;
 }
+/* The host carries the replaced block's margins. */
 .post-editor-host .ProseMirror > :first-child {
   margin-top: 0;
 }
-.post-editor-host .ProseMirror > :is(p, h1, h2, h3, h4, h5, h6):first-child {
-  padding-top: 0;
+.post-editor-host .ProseMirror > :last-child {
+  margin-bottom: 0;
 }
-.post-editor-host .ProseMirror > :is(p, h1, h2, h3, h4, h5, h6):last-child {
-  padding-bottom: 0;
+/* On the page the margin sits on the code block's wrapper. */
+.post-editor-host .ProseMirror > pre {
+  margin-top: 1.25rem;
 }
 .post-editor-host .ProseMirror:not(.prose) > * + * {
-  padding-top: 0.5rem;
+  margin-top: 0.5rem;
 }
 .post-editor-host .ProseMirror > h1 {
-  padding: 4rem 0 1.5rem;
+  margin: 4rem 0 1.5rem;
   overflow: hidden;
 }
 .post-editor-host .ProseMirror > h1::after {
