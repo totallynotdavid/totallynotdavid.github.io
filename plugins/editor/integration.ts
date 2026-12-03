@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { isSatteriProcessor } from '@astrojs/markdown-satteri';
 import type { AstroIntegration } from 'astro';
 import { annotate } from './annotate.ts';
-import { findBlock, type JNode, writeBlock } from './document.ts';
+import { findBlock, writeBlock } from './document.ts';
 import {
   componentForm,
   type Form,
@@ -14,9 +14,10 @@ import {
   fillForm,
   frontmatterForm,
 } from './fields.ts';
-import { assetFile, placeImage, type Upload } from './images.ts';
+import { assetFile, placeImage } from './images.ts';
 import { componentNames, withImport } from './imports.ts';
 import { newPost } from './posts.ts';
+import type { Create, Created, Opened, Save, Saved } from './protocol.ts';
 import sourceRanges from './source-ranges.ts';
 
 /* `astro dev` only: tags post blocks with their source range, serves
@@ -39,7 +40,7 @@ export default function postEditor(): AstroIntegration {
           id: 'post-editor',
           name: 'Edit post',
           icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
-          entrypoint: new URL('./toolbar.ts', import.meta.url),
+          entrypoint: new URL('./toolbar/index.ts', import.meta.url),
         });
       },
       'astro:server:setup'({ server }) {
@@ -68,19 +69,6 @@ interface Paths {
   posts: string;
 }
 
-interface Save {
-  file: string;
-  start: number;
-  end: number;
-  raw: string;
-  doc?: JNode;
-  frontmatter?: boolean;
-  values?: string[];
-  upload?: Upload;
-  /* The note of a new annotation around the paragraph. */
-  annotate?: string;
-}
-
 async function handle(
   req: IncomingMessage,
   res: ServerResponse,
@@ -96,17 +84,17 @@ async function handle(
       ? frontmatterForm(text)
       : componentForm(text, start, end);
     if (form) {
-      if (!form.ok) return reply(res, 200, form);
+      if (!form.ok) return reply(res, 200, form satisfies Opened);
       return reply(res, 200, describe(form.form, text, file, paths.src));
     }
     const found = findBlock(text, start, end);
-    if (!found.ok) return reply(res, 200, found);
+    if (!found.ok) return reply(res, 200, found satisfies Opened);
     return reply(res, 200, {
       ok: true,
       kind: 'block',
       doc: found.block.doc,
       raw: text.slice(start, end),
-    });
+    } satisfies Opened);
   }
 
   if (req.method === 'POST') {
@@ -126,7 +114,7 @@ async function handle(
       );
       if (!wrapped.ok) return reply(res, 422, { error: wrapped.reason });
       await writeFile(file, wrapped.text);
-      return reply(res, 200, { changed: true });
+      return reply(res, 200, { changed: true } satisfies Saved);
     }
     const found = findBlock(text, save.start, save.end);
     if (!found.ok) return reply(res, 422, { error: found.reason });
@@ -135,13 +123,13 @@ async function handle(
     const after = writeBlock(block, save.doc ?? block.doc);
     if (!after.ok) return reply(res, 422, { error: after.reason });
     if (before.ok && before.text === after.text)
-      return reply(res, 200, { changed: false });
+      return reply(res, 200, { changed: false } satisfies Saved);
     let next = text.slice(0, block.start) + after.text + text.slice(block.end);
     for (const name of componentNames(save.doc ?? block.doc))
       if (existsSync(resolve(paths.src, `components/mdx/${name}.astro`)))
         next = withImport(next, name, block.start).text;
     await writeFile(file, next);
-    return reply(res, 200, { changed: true });
+    return reply(res, 200, { changed: true } satisfies Saved);
   }
 
   reply(res, 405, { error: 'use GET or POST' });
@@ -154,18 +142,14 @@ async function create(
   paths: Paths,
 ): Promise<void> {
   if (req.method !== 'POST') return reply(res, 405, { error: 'use POST' });
-  const { lang, title } = JSON.parse(await body(req)) as {
-    lang: string;
-    title: string;
-  };
+  const { lang, title } = JSON.parse(await body(req)) as Create;
   const post = newPost(paths.posts, String(lang), String(title), new Date());
   if (!post.ok) return reply(res, 422, { error: post.reason });
   await writeFile(post.path, post.text, { flag: 'wx' });
-  reply(res, 200, { url: post.url });
+  reply(res, 200, { url: post.url } satisfies Created);
 }
 
-/* An image field also carries a URL the dev server shows the image at. */
-function describe(form: Form, text: string, file: string, src: string) {
+function describe(form: Form, text: string, file: string, src: string): Opened {
   return {
     ok: true,
     kind: 'fields',
@@ -203,11 +187,12 @@ async function saveFields(
   }
   const filled = fillForm(text, read.form, values);
   if (!filled.ok) return reply(res, 422, { error: filled.reason });
-  if (!filled.changed) return reply(res, 200, { changed: false });
+  if (!filled.changed)
+    return reply(res, 200, { changed: false } satisfies Saved);
   /* The asset lands first, so the post never imports a missing file. */
   if (image?.ok && image.data) await writeFile(image.path, image.data);
   await writeFile(file, filled.text);
-  reply(res, 200, { changed: true });
+  reply(res, 200, { changed: true } satisfies Saved);
 }
 
 function postPath(file: string | null, posts: string): string {

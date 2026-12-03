@@ -180,9 +180,11 @@ build. On the dev server it connects the following pieces:
    as props, which `MediaEmbed`, `Annotation` and `Callout` pass to their root
    element. The highlighter replaces each `pre` with one that has no position,
    so a `pre` finds its fence by its text.
-2. [`toolbar.ts`](../plugins/editor/toolbar.ts) is the "Edit post" dev toolbar
-   app. A click on a tagged block fetches its document and opens a TipTap editor
-   in its place, with the schema in [`schema.ts`](../plugins/editor/schema.ts).
+2. [`toolbar/`](../plugins/editor/toolbar/index.ts) is the "Edit post" dev
+   toolbar app. [`protocol.ts`](../plugins/editor/protocol.ts) holds the shapes
+   it and the endpoints exchange. A click on a tagged block fetches its document
+   and opens a TipTap editor in its place, with the schema in
+   [`schema.ts`](../plugins/editor/schema.ts).
    [`smart.ts`](../plugins/editor/smart.ts) draws straight quotes, dashes and
    `...` as the page's smart punctuation and keeps the source characters, so the
    open block wraps as the page does. A save posts `editor.getJSON()`, and the

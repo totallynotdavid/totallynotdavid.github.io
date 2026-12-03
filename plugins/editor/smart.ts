@@ -7,7 +7,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
    punctuation, which is narrower, so a paragraph shown with the source's
    characters wraps differently. The editor keeps the source characters, sizes
    them to nothing and draws the page's glyph after them (the .post-editor-smart
-   rules in toolbar.ts). */
+   rules in toolbar/style.css). */
 
 const RUN = /'|"|-{2,}|\.\.\./g;
 const OPENS = /[\s([{—–-]/;
