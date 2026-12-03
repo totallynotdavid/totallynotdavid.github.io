@@ -1,7 +1,7 @@
 @layer components {
   /* GFM footnotes. Link stretches the backref over its item. */
   .footnotes {
-    padding-top: 2.5rem;
+    margin-top: 2.5rem;
     color: color-mix(in srgb, var(--color-text-secondary), transparent 30%);
 
     &::before {
@@ -13,7 +13,8 @@
     }
 
     & ol {
-      padding: 3rem 0 0 0.25rem;
+      margin-top: 3rem;
+      padding-left: 0.25rem;
       counter-reset: footnote;
     }
 
@@ -32,22 +33,24 @@
       }
     }
 
-    & p {
-      padding: 0;
-    }
-
     & p a {
       z-index: 2;
     }
   }
 
+  /* Blocks are spaced by margins, so a block's box is its content and a
+     highlight over it covers no gap. As a flex column the margins add up
+     instead of collapsing. */
   .prose {
+    display: flex;
+    flex-direction: column;
+
     & > p {
-      padding-top: 1rem;
+      margin-top: 1rem;
     }
 
     & > figure + p {
-      padding-top: 0;
+      margin-top: 0;
     }
 
     & :is(h1, h2, h3) {
@@ -63,18 +66,20 @@
     }
 
     & > p + h2 {
-      padding-top: 2.25rem;
+      margin-top: 2.25rem;
     }
 
     & > :is(ul, ol) {
-      padding: 0.5rem 0 1rem 1.25rem;
+      margin: 0.5rem 0 1rem;
+      padding-left: 1.25rem;
 
       & > li {
         position: relative;
-        padding: 0 0 0.5rem 0.75rem;
+        margin-bottom: 0.5rem;
+        padding-left: 0.75rem;
 
         &:last-child {
-          padding-bottom: 0;
+          margin-bottom: 0;
         }
       }
     }
@@ -111,7 +116,7 @@
     }
 
     & > :is(h1, h2) + :is(ul, ol) {
-      padding-top: 1.5rem;
+      margin-top: 1.5rem;
     }
 
     & strong {
@@ -140,8 +145,11 @@
       box-decoration-break: clone;
     }
 
-    & pre {
+    & code-block {
       margin-top: 1.25rem;
+    }
+
+    & pre {
       padding: 0.875rem 1rem;
       border-radius: 0.5rem;
       background-color: var(--color-surface);

@@ -200,7 +200,7 @@ function mountInPlace(element: HTMLElement, host: HTMLElement): Mounted {
   /* A code block sits in a wrapper that holds its copy button, and a heading
      in one that draws its rule. */
   const shown = element.closest<HTMLElement>('code-block') ?? frame(element);
-  matchSpacing(host, shown, element);
+  matchSpacing(host, shown);
 
   shown.after(host);
   /* Inline: a display class such as Tailwind's `block` beats `hidden`. */
@@ -216,26 +216,11 @@ function mountInPlace(element: HTMLElement, host: HTMLElement): Mounted {
 }
 
 /* The page's spacing rules match the block's tag and position, which the
-   host does not share. A text block's padding moves to the host too; a code
-   block or table keeps its own inside the editor. */
-function matchSpacing(
-  host: HTMLElement,
-  shown: HTMLElement,
-  element: HTMLElement,
-): void {
+   host does not share, so the host takes the margins of what it replaces. */
+function matchSpacing(host: HTMLElement, shown: HTMLElement): void {
   const box = getComputedStyle(shown);
-  const own = getComputedStyle(element);
-  const text = element.tagName === 'P' || /^H\d$/.test(element.tagName);
-
-  /* The wrapper has no border or padding, so the block's margin collapses
-     through it and the larger of the two shows. */
-  for (const side of ['Top', 'Bottom'] as const) {
-    const margin = (style: CSSStyleDeclaration) =>
-      Number.parseFloat(style[`margin${side}`]) || 0;
-    host.style[`margin${side}`] = `${Math.max(margin(box), margin(own))}px`;
-
-    if (text) host.style[`padding${side}`] = box[`padding${side}`];
-  }
+  host.style.marginTop = box.marginTop;
+  host.style.marginBottom = box.marginBottom;
 }
 
 /* A list item hides only its text before the first nested block. */
