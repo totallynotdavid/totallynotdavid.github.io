@@ -25,7 +25,7 @@ const t = useTranslations(lang);
 const { Content: HomeContent } = await render(home);
 ---
 
-<Layout type='WebPage'>
+<Layout>
   <article class='prose mb-8'>
     <PostHeader title={SITE_CONFIG.title} lang={lang} />
     <HomeContent components={mdxComponents} />

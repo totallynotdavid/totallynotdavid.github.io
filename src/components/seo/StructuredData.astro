@@ -1,31 +1,28 @@
 ---
-import { SITE_CONFIG } from '@/config/site';
-import { languageOf, useTranslations } from '@/i18n/utils';
+import { SITE_CONFIG, type SupportedLanguage } from '@/config/site';
+import { useTranslations } from '@/i18n/utils';
+import { OG_SIZE } from '@/lib/og';
+import type { Post } from '@/lib/posts';
 
 interface Props {
-  type: 'BlogPosting' | 'WebPage';
-  title: string;
+  lang: SupportedLanguage;
   description: string;
-  pubDate?: Date;
-  updatedDate?: Date;
-  ogImage: { path: string; width: number; height: number };
-  keywords?: string[];
+  canonicalURL: URL;
+  ogImageURL: URL;
+  post?: Post;
 }
 
-const currentLang = languageOf(Astro.currentLocale);
+const { lang, description, canonicalURL, ogImageURL, post } = Astro.props;
 
-const { type, title, description, pubDate, updatedDate, ogImage, keywords } =
-  Astro.props;
-
-const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
+const canonicalUrl = canonicalURL.toString();
 const siteUrl = new URL('/', Astro.site).toString();
 
-function createImageObject(image: Props['ogImage'], baseUrl: string) {
+function createImageObject(url: URL, size: { width: number; height: number }) {
   return {
     '@type': 'ImageObject',
-    url: new URL(image.path, baseUrl).toString(),
-    width: image.width,
-    height: image.height,
+    url: url.toString(),
+    width: size.width,
+    height: size.height,
   };
 }
 
@@ -39,7 +36,10 @@ const personSchema = {
   jobTitle: SITE_CONFIG.author.jobTitle,
   email: SITE_CONFIG.author.email,
   url: siteUrl,
-  image: createImageObject(SITE_CONFIG.author.avatar, siteUrl),
+  image: createImageObject(
+    new URL(SITE_CONFIG.author.avatar.path, siteUrl),
+    SITE_CONFIG.author.avatar,
+  ),
   sameAs: Object.values(SITE_CONFIG.author.social),
 };
 
@@ -47,35 +47,33 @@ const websiteSchema = {
   '@type': 'WebSite',
   '@id': websiteId,
   name: SITE_CONFIG.title,
-  description: useTranslations(currentLang)('site.description'),
+  description: useTranslations(lang)('site.description'),
   url: siteUrl,
-  inLanguage: currentLang,
+  inLanguage: lang,
   publisher: { '@id': personId },
 };
 
-const contentSchema =
-  type === 'BlogPosting'
-    ? {
-        '@type': 'BlogPosting',
-        headline: title,
-        description,
-        url: canonicalUrl,
-        inLanguage: currentLang,
-        mainEntityOfPage: {
-          '@type': 'WebPage',
-          '@id': canonicalUrl,
-        },
-        author: { '@id': personId },
-        publisher: { '@id': personId },
-        image: createImageObject(ogImage, siteUrl),
-        ...(keywords &&
-          keywords.length > 0 && { keywords: keywords.join(', ') }),
-        ...(pubDate && {
-          datePublished: pubDate.toISOString(),
-          dateModified: (updatedDate || pubDate).toISOString(),
-        }),
-      }
-    : null;
+const contentSchema = post
+  ? {
+      '@type': 'BlogPosting',
+      headline: post.data.title,
+      description,
+      url: canonicalUrl,
+      inLanguage: lang,
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': canonicalUrl,
+      },
+      author: { '@id': personId },
+      publisher: { '@id': personId },
+      image: createImageObject(ogImageURL, OG_SIZE),
+      ...(post.data.keywords?.length && {
+        keywords: post.data.keywords.join(', '),
+      }),
+      datePublished: post.data.pubDate.toISOString(),
+      dateModified: (post.data.updatedDate ?? post.data.pubDate).toISOString(),
+    }
+  : null;
 
 const structuredData = {
   '@context': 'https://schema.org',

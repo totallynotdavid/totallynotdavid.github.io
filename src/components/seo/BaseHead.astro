@@ -7,24 +7,19 @@ import StructuredData from '@/components/seo/StructuredData.astro';
 import { SITE_CONFIG, type SupportedLanguage } from '@/config/site';
 import { getOgLocale } from '@/i18n/utils';
 import { OG_SIZE, ogImagePath } from '@/lib/og';
+import type { Post } from '@/lib/posts';
 
 interface Props {
   lang: SupportedLanguage;
   title: string;
   description: string;
-  slug?: string;
-  type: 'BlogPosting' | 'WebPage';
-  pubDate?: Date;
-  updatedDate?: Date;
-  keywords?: string[];
+  post?: Post;
 }
 
-const { lang, title, description, slug, type, pubDate, updatedDate, keywords } =
-  Astro.props;
+const { lang, title, description, post } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const ogImage = { path: ogImagePath(lang, slug), ...OG_SIZE };
-const ogImageURL = new URL(ogImage.path, Astro.site);
+const ogImageURL = new URL(ogImagePath(lang, post?.slug), Astro.site);
 ---
 
 <meta charset='UTF-8' />
@@ -46,10 +41,10 @@ const ogImageURL = new URL(ogImage.path, Astro.site);
 <meta property='og:description' content={description} />
 <meta property='og:url' content={canonicalURL} />
 <meta property='og:image' content={ogImageURL} />
-<meta property='og:image:width' content={String(ogImage.width)} />
-<meta property='og:image:height' content={String(ogImage.height)} />
+<meta property='og:image:width' content={String(OG_SIZE.width)} />
+<meta property='og:image:height' content={String(OG_SIZE.height)} />
 <meta property='og:image:alt' content={title} />
-<meta property='og:type' content={type === 'BlogPosting' ? 'article' : 'website'} />
+<meta property='og:type' content={post ? 'article' : 'website'} />
 <meta property='og:locale' content={getOgLocale(lang)} />
 <meta property='og:site_name' content={SITE_CONFIG.title} />
 
@@ -59,15 +54,13 @@ const ogImageURL = new URL(ogImage.path, Astro.site);
 <meta name='twitter:description' content={description} />
 <meta name='twitter:creator' content={`@${SITE_CONFIG.author.twitterHandle}`} />
 
-<HreflangLinks slug={slug} />
+<HreflangLinks slug={post?.slug} />
 <StructuredData
-  type={type}
-  title={title}
+  lang={lang}
   description={description}
-  pubDate={pubDate}
-  updatedDate={updatedDate}
-  ogImage={ogImage}
-  keywords={keywords}
+  canonicalURL={canonicalURL}
+  ogImageURL={ogImageURL}
+  post={post}
 />
 {import.meta.env.PROD && <Analytics websiteId={SITE_CONFIG.analytics.umamiWebsiteId} />}
 <ClientRouter />

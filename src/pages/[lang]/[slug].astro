@@ -2,13 +2,11 @@
 import { render } from 'astro:content';
 import { mdxComponents } from '@/components/mdx';
 import PostLayout from '@/layouts/PostLayout.astro';
-import { getPosts, type Post, parsePostId } from '@/lib/posts';
+import { getPosts, type Post } from '@/lib/posts';
 
 export async function getStaticPaths() {
-  const posts = await getPosts();
-
-  return posts.map((post) => ({
-    params: parsePostId(post.id),
+  return (await getPosts()).map((post) => ({
+    params: { lang: post.lang, slug: post.slug },
     props: { post },
   }));
 }
@@ -21,14 +19,6 @@ const { post } = Astro.props;
 const { Content, headings } = await render(post);
 ---
 
-<PostLayout
-  title={post.data.title}
-  slug={parsePostId(post.id).slug}
-  description={post.data.description}
-  headings={headings}
-  pubDate={post.data.pubDate}
-  updatedDate={post.data.updatedDate}
-  keywords={post.data.keywords}
->
+<PostLayout post={post} headings={headings}>
   <Content components={mdxComponents} />
 </PostLayout>
