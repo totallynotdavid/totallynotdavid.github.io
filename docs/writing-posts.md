@@ -60,7 +60,7 @@ in the list with a badge
 
 No frontmatter field connects a post to its translation. The language picker and
 the hreflang tags look for a post with the same slug in each other language
-([`alternates.ts`](../src/lib/alternates.ts),
+(`getAlternates` in [`posts.ts`](../src/lib/posts.ts),
 [`LanguagePicker.astro`](../src/components/ui/LanguagePicker.astro),
 [`HreflangLinks.astro`](../src/components/seo/HreflangLinks.astro)). Both
 translations therefore need the same slug. If only one language has the post,

@@ -3,38 +3,24 @@ import type { MarkdownHeading } from 'astro';
 import IndexLink from '@/components/blog/IndexLink.astro';
 import PostHeader from '@/components/blog/PostHeader.astro';
 import TableOfContents from '@/components/blog/TableOfContents.astro';
-import { languageOf } from '@/i18n/utils';
 import Layout from '@/layouts/Layout.astro';
+import type { Post } from '@/lib/posts';
 
 interface Props {
-  title: string;
-  slug: string;
-  description?: string;
+  post: Post;
   headings: MarkdownHeading[];
-  pubDate: Date;
-  updatedDate?: Date;
-  keywords?: string[];
 }
 
-const { title, slug, description, headings, pubDate, updatedDate, keywords } =
-  Astro.props;
+const { post, headings } = Astro.props;
 ---
 
-<Layout
-  title={title}
-  slug={slug}
-  description={description}
-  type='BlogPosting'
-  pubDate={pubDate}
-  updatedDate={updatedDate}
-  keywords={keywords}
->
+<Layout post={post}>
   <aside slot='aside' class='fixed top-20 left-20 z-10 hidden w-45 lg:block'>
     <TableOfContents headings={headings} />
   </aside>
   <IndexLink class='mb-7 lg:hidden' />
   <article class='prose'>
-    <PostHeader title={title} lang={languageOf(Astro.currentLocale)} pubDate={pubDate} />
+    <PostHeader title={post.data.title} lang={post.lang} pubDate={post.data.pubDate} />
     <slot />
   </article>
 </Layout>

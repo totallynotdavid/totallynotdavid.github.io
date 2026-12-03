@@ -4,37 +4,29 @@ import BaseHead from '@/components/seo/BaseHead.astro';
 import LanguagePicker from '@/components/ui/LanguagePicker.astro';
 import { SITE_CONFIG } from '@/config/site';
 import { languageOf, useTranslations } from '@/i18n/utils';
+import type { Post } from '@/lib/posts';
 
 interface Props {
-  title?: string;
-  description?: string;
-  slug?: string;
-  type?: 'BlogPosting' | 'WebPage';
-  pubDate?: Date;
-  updatedDate?: Date;
-  keywords?: string[];
+  // A post page passes its post; a page without one is the home page.
+  post?: Post;
 }
 
+const { post } = Astro.props;
 const lang = languageOf(Astro.currentLocale);
-const t = useTranslations(lang);
-
-const {
-  title = SITE_CONFIG.title,
-  description = t('site.description'),
-  type = 'WebPage',
-  ...seo
-} = Astro.props;
+const title = post?.data.title ?? SITE_CONFIG.title;
+const description =
+  post?.data.description ?? useTranslations(lang)('site.description');
 ---
 
 <!doctype html>
 <html lang={lang}>
   <head>
-    <BaseHead lang={lang} title={title} description={description} type={type} {...seo} />
+    <BaseHead lang={lang} title={title} description={description} post={post} />
   </head>
   <body>
     <div class='top-fade' aria-hidden='true'></div>
     <div class='absolute top-8.5 right-4.5 z-50 md:top-4 md:right-4 lg:fixed'>
-      <LanguagePicker slug={seo.slug} />
+      <LanguagePicker slug={post?.slug} />
     </div>
     <slot name='aside' />
     <main class='mx-auto box-content max-w-column px-6 pt-8 pb-10 md:pt-20'>

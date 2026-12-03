@@ -17,7 +17,7 @@ becomes `/en/caefisica`. Then it lists what each directory holds.
    id, here `en/caefisica`, into `lang` and `slug`, and generates one static
    route per post.
 3. For each route, the page calls `render(post)` to get the compiled `Content`
-   component and its `headings`, and passes them to `PostLayout`.
+   component and its `headings`, and passes them with the post to `PostLayout`.
 4. `PostLayout` renders `PostHeader` and `TableOfContents` from the headings,
    wraps the page in `Layout`, and renders
    `<Content components={mdxComponents} />`. `mdxComponents`
@@ -57,9 +57,10 @@ Astro's file-based router.
 - [`PostLayout.astro`](../src/layouts/PostLayout.astro) wraps `Layout` for post
   pages. It adds the post header and puts the table of contents in the `aside`
   slot. Below the `lg` breakpoint the table of contents hides, and an Index link
-  above the article leads back to the home page. Both layouts take the post
-  `slug`, so the language picker and the hreflang links know which languages
-  have that post.
+  above the article leads back to the home page. Both layouts take the post. Its
+  title, description, dates and slug fill the head, and the slug tells the
+  language picker and the hreflang links which languages have that post. A page
+  without a post is the home page.
 
 ## `src/components`
 
@@ -111,13 +112,13 @@ Settings travel from props to the script as `data-*` attributes.
 
 ## `src/lib`
 
-- [`posts.ts`](../src/lib/posts.ts) loads the `posts` collection. Production
-  builds leave out posts with `draft: true`. It also splits a post id into
-  language and slug (`parsePostId`), builds a post URL (`getPostUrl`) and groups
-  a language's posts by year (`getPostsByYear`).
-- [`alternates.ts`](../src/lib/alternates.ts) lists the languages a page exists
-  in: every language for the home page, and only the languages that have a file
-  for a given slug. The language picker and the hreflang links both use it.
+- [`posts.ts`](../src/lib/posts.ts) loads the `posts` collection, newest first,
+  for one language or all. Production builds leave out posts with `draft: true`.
+  Each post carries the `lang` and `slug` split from its id. `getPostUrl` builds
+  a post URL and `getPostsByYear` groups a language's posts by year.
+  `getAlternates` lists the languages a page exists in: every language for the
+  home page, and only the languages that have a file for a given slug. The
+  language picker and the hreflang links both use it.
 - [`og.ts`](../src/lib/og.ts) renders a 1200×630 social card: Satori lays out
   the text in Inter and resvg turns it into a PNG. A post card shows the title,
   description and date; a home card shows the description and the three latest
