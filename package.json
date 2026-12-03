@@ -10,8 +10,9 @@
     "typecheck": "astro check",
     "lint": "biome ci .",
     "lint:docs": "oxfmt --check '**/*.{md,yml,yaml}'",
+    "test:editor": "bun plugins/editor/roundtrip.ts",
     "fix": "biome check --write . && oxfmt '**/*.{md,yml,yaml}'",
-    "check": "bun run lint && bun run typecheck && bun run lint:docs && bun run build"
+    "check": "bun run lint && bun run typecheck && bun run lint:docs && bun run test:editor && bun run build"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.4.10",
@@ -28,7 +29,12 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@biomejs/biome": "2.6.9",
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
     "oxfmt": "0.81.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "yaml": "^2.9.1"
   }
 }

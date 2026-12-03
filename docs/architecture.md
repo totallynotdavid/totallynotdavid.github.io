@@ -166,11 +166,68 @@ during Markdown processing. It removes the class that remark-rehype adds to
 footnote backreference links, and turns the `<h2 id="footnote-label">` into an
 `<h3>` so it does not compete with the post's own heading levels.
 
+## `plugins/editor`
+
+The dev-only post editor ([editor.md](editor.md)). The
+[`postEditor`](../plugins/editor/integration.ts) integration does nothing in a
+build. On the dev server it connects the following pieces:
+
+1. [`source-ranges.ts`](../plugins/editor/source-ranges.ts) is a hast plugin
+   added to the `satteri` processor. It tags each paragraph, heading, `li`,
+   `pre` and `table` of a post with `data-src-file` and `data-src`, the block's
+   character range in the `.mdx` file. It gives a component the same attributes
+   as props, which `MediaEmbed`, `Annotation` and `Callout` pass to their root
+   element. The highlighter replaces each `pre` with one that has no position,
+   so a `pre` finds its fence by its text.
+2. [`toolbar.ts`](../plugins/editor/toolbar.ts) is the "Edit post" dev toolbar
+   app. A click on a tagged block fetches its document and opens a TipTap editor
+   in its place, with the schema in [`schema.ts`](../plugins/editor/schema.ts).
+   [`smart.ts`](../plugins/editor/smart.ts) draws straight quotes, dashes and
+   `...` as the page's smart punctuation and keeps the source characters, so the
+   open block wraps as the page does. A save posts `editor.getJSON()`, and the
+   note of a new annotation when the paragraph has one. A click on the title or
+   a component opens its fields instead: a field the page shows as text becomes
+   editable where it shows, an image takes a dropped or picked file in place,
+   and the rest go in a panel beside the element, over its image, or below it. A
+   save posts their values. One block is open at a time, and a click on another
+   is refused while the open one holds a change. On a page with a post list,
+   which [`PostList.astro`](../src/components/blog/PostList.astro) marks with
+   `data-posts`, the app adds a "New post" row at the top of the list.
+3. `/__editor/block` in [`integration.ts`](../plugins/editor/integration.ts)
+   answers `GET` with the block's document or fields and `POST` with a write. It
+   accepts only files under `src/content/posts`, and both endpoints accept only
+   loopback requests. A `POST` whose range no longer holds the text the page
+   loaded gets a 409. [`fields.ts`](../plugins/editor/fields.ts) reads a
+   component's quoted attributes, or the frontmatter's text values, with their
+   ranges, writes new values there and refuses a result that does not read back.
+   [`images.ts`](../plugins/editor/images.ts) places a replacement image next to
+   the one it replaces. [`annotate.ts`](../plugins/editor/annotate.ts) wraps a
+   paragraph in an `<Annotation>` and refuses a result whose comment does not
+   read back. [`imports.ts`](../plugins/editor/imports.ts) adds the import of a
+   component a save brings in, such as `<Annotation>` or `<Mark>`, when the post
+   lacks one. `/__editor/post` takes a language and a title, and
+   [`posts.ts`](../plugins/editor/posts.ts) builds the draft file it writes.
+4. [`document.ts`](../plugins/editor/document.ts) owns the markdown. It parses
+   the whole file, finds the block at the range, and builds a ProseMirror
+   document whose marks and atoms keep their source: delimiters, link closers,
+   component tags, footnote references, expressions. It writes a document back
+   with the block's container prefix (`> `, list indentation), list marker and
+   inferred wrap width. Before a write, it parses the new markdown with stubs of
+   the file's definitions and refuses it unless it reads as the same text and
+   marks.
+
+[`roundtrip.ts`](../plugins/editor/roundtrip.ts), run as `bun run test:editor`,
+opens every block of every post through the same schema. It fails when a block
+would change text on a save without edits, or can not take an appended word. It
+also drops each component import of a post, adds it back as a save does, and
+fails when the post no longer compiles.
+
 ## `astro.config.ts`
 
 [`astro.config.ts`](../astro.config.ts) wires the pieces together: the MDX and
-Tailwind integrations, the sitemap (every page except the redirect pages, with
-hreflang alternates), i18n routing (`en` and `es`, with `en` also prefixed), the
-`satteri` Markdown processor with `footnote-fixes` registered as a hast plugin,
-the `/` redirect, the fonts (variable Inter, Commit Mono and Caveat from
-Fontsource), always-inlined stylesheets, and viewport prefetching.
+Tailwind integrations, the post editor, the sitemap (every page except the
+redirect pages, with hreflang alternates), i18n routing (`en` and `es`, with
+`en` also prefixed), the `satteri` Markdown processor with `footnote-fixes`
+registered as a hast plugin, the `/` redirect, the fonts (variable Inter, Commit
+Mono and Caveat from Fontsource), always-inlined stylesheets, and viewport
+prefetching.

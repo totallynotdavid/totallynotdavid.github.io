@@ -6,7 +6,8 @@
    their props.
 3. [Development](development.md): the commands you run while working on the
    site.
-4. [Deploy](deploy.md): how a push to `master` reaches GitHub Pages, and what CI
+4. [Editor](editor.md): editing a post's text in the browser on the dev server.
+5. [Deploy](deploy.md): how a push to `master` reaches GitHub Pages, and what CI
    checks.
-5. [Architecture](architecture.md): how a post goes from an MDX file to a page,
+6. [Architecture](architecture.md): how a post goes from an MDX file to a page,
    and what each directory holds.
