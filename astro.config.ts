@@ -6,6 +6,7 @@ import { defineConfig, fontProviders } from 'astro/config';
 import { codeThemes } from './plugins/code-theme.ts';
 import postEditor from './plugins/editor/integration.ts';
 import footnoteFixes from './plugins/footnote-fixes.ts';
+import { REDIRECTS } from './src/config/redirects.ts';
 import {
   DEFAULT_LANGUAGE,
   SITE_URL,
@@ -48,7 +49,7 @@ export default defineConfig({
       fallbacks: ['cursive'],
     },
   ],
-  redirects: { '/': `/${DEFAULT_LANGUAGE}/` },
+  redirects: REDIRECTS,
   experimental: { redirectPage: true },
 
   i18n: {

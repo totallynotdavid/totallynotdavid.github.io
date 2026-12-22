@@ -32,8 +32,8 @@ becomes `/en/caefisica`. Then it lists what each directory holds.
 
 Astro's file-based router.
 
-- `/` has no page. The `redirects` setting in
-  [`astro.config.ts`](../astro.config.ts) sends it to `/en/`.
+- `/` has no page. [`src/config/redirects.ts`](../src/config/redirects.ts) sends
+  it to `/en/`, and sends the old `/urls/` addresses to `/galaxia/`.
   [`src/pages/3xx.astro`](../src/pages/3xx.astro) renders the redirect page: a
   meta refresh, a `noindex` tag, a canonical link and an empty body, so no
   unstyled text shows before the browser leaves. It needs Astro's experimental
